@@ -5,7 +5,7 @@ plugins {
 }
 
 group = 'com.razett'
-version = '1.0.2-260216'
+version = '2.0.0-261223'
 
 java {
     toolchain {
@@ -43,4 +43,11 @@ dependencies {
 
 tasks.named('test') {
     useJUnitPlatform()
+}
+
+tasks.named('processResources') {
+    from('web') {
+        include 'manifest.json', 'serviceworker.js'
+        into 'static'
+    }
 }

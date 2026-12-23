@@ -18,14 +18,16 @@ import lombok.*;
 @Builder
 public class ToiletDTO {
     private Long id;
+    private boolean editable;
     private String manPW;
     private Boolean manNeedKey;
     private String womanPW;
     private Boolean womanNeedKey;
     private Integer floor;
-    private Integer score;
+    private java.math.BigDecimal score;
     private String memo;
 
+    @com.fasterxml.jackson.annotation.JsonIgnore
     private Users users;
 
     private PlaceInfoDTO placeInfoDTO;

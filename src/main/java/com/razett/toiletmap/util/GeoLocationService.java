@@ -35,8 +35,8 @@ public class GeoLocationService {
 
     public GeoLocation geoLocationByIp(HttpServletRequest request) {
         String clientIp = ipService.getClientIp(request);
-//        String fullQuery = uri + ip + clientIp + extOpt + responseFormat;
-        String fullQuery = query + ip + "218.147.202.20" + extOpt + responseFormat;
+        if (clientIp == null || !clientIp.matches("[0-9a-fA-F:.]{2,45}")) return null;
+        String fullQuery = query + ip + clientIp + extOpt + responseFormat;
         String requestUrl = hostUrl + fullQuery;
         String timestamp = String.valueOf(System.currentTimeMillis());
 
@@ -51,9 +51,8 @@ public class GeoLocationService {
             HttpService.HttpResponse response = httpService.get(requestUrl, headers);
 
             try (InputStream body = response.body()) {
-                GeoLocation geoLocation = httpService.readBodyDocument(body, GeoLocation.class).getGeoLocation();
-
-                return geoLocation;
+                if (body == null || response.connection().getResponseCode() != 200) return null;
+                return httpService.readBodyDocument(body, GeoLocation.class).getGeoLocation();
             } catch (IOException e) {
                 return null;
             } finally {
