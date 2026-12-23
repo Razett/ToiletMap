@@ -17,7 +17,7 @@ public class UsersRepositoryTest {
 
     @Test
     public void saveUser() {
-        Users user = Users.builder().username("jiwoo").password(passwordEncoder.encode("240614")).email("kzxn4269@gmail.com").firstName("지원").lastName("정").build();
+        Users user = Users.builder().username("lyw").password(passwordEncoder.encode("991124")).email("2411lyw@naver.com").firstName("영우").lastName("이").build();
         userRepository.save(user);
     }
 }

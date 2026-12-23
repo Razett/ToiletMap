@@ -43,7 +43,7 @@ public class PlaceToilet {
     /** 층 수 (빌딩의 경우) */
     private Integer floor;
 
-    /** 점수 */
+    /** 평점의 10배 (4.5점 = 45), 미평가는 null */
     private Integer score;
 
     /** 메모 */

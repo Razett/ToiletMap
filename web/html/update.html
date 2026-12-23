@@ -1,14 +1,14 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
-<th:block th:replace="~{/base/base::setContent(~{this::head}, ~{this::content}, ~{this::script})}">
 <head>
-    <meta charset="UTF-8">
     <title>Edit Toilet | ToiletMap</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#f4f6fa">
+    <script src="/js/theme.js"></script>
+    <link rel="stylesheet" href="/css/app.css">
 </head>
-<body>
-        <th:block th:fragment="content">
-            정지원은 바보였다 지금두 바보다
-        </th:block>
-        <th:block th:fragment="script"></th:block>
+<body class="login">
+    <main class="card">정지원은 바보였다 지금두 바보다</main>
 </body>
 </html>

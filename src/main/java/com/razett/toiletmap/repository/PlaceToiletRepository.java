@@ -9,6 +9,8 @@ import org.springframework.data.repository.query.Param;
 import java.util.List;
 
 public interface PlaceToiletRepository extends JpaRepository<PlaceToilet, Long> {
+    java.util.Optional<PlaceToilet> findByIdAndUser_Idx(Long id, Long idx);
+
     List<PlaceToilet> findByPlace(Place place);
 
     @Query(value = """
@@ -20,7 +22,7 @@ public interface PlaceToiletRepository extends JpaRepository<PlaceToilet, Long> 
             ) AS distance
             FROM place_toilet pt
             JOIN place p ON pt.place_id = p.id
-            ORDER BY distance ASC
+            ORDER BY distance ASC, pt.id ASC
             LIMIT :page, :count
             """, nativeQuery = true)
     List<PlaceToilet> findNearByToilets(@Param("lat") double lat, @Param("lng") double lng, @Param("page") int page, @Param("count") int count);

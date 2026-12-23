@@ -2,11 +2,9 @@ package com.razett.toiletmap.config;
 
 import com.razett.toiletmap.properties.ResourceLocation;
 import com.razett.toiletmap.properties.UriPath;
+import java.nio.file.Path;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
@@ -27,22 +25,14 @@ public class WebMvcConfig implements WebMvcConfigurer {
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
         registry.addResourceHandler(uriPath.getData() + "/**")
-                .addResourceLocations("file:///" + resourceLocation.getData() + "/");
+                .addResourceLocations(Path.of(resourceLocation.getData()).toUri().toString());
         registry.addResourceHandler(uriPath.getCss() + "/**")
-                .addResourceLocations("file:///" + resourceLocation.getCss() + "/");
+                .addResourceLocations(Path.of(resourceLocation.getCss()).toUri().toString());
         registry.addResourceHandler(uriPath.getFont() + "/**")
-                .addResourceLocations("file:///" + resourceLocation.getFont() + "/");
+                .addResourceLocations(Path.of(resourceLocation.getFont()).toUri().toString());
         registry.addResourceHandler(uriPath.getJs() + "/**")
-                .addResourceLocations("file:///" + resourceLocation.getJs() + "/");
+                .addResourceLocations(Path.of(resourceLocation.getJs()).toUri().toString());
         registry.addResourceHandler(uriPath.getAsset() + "/**")
-                .addResourceLocations("file:///" + resourceLocation.getAsset() + "/");
-        registry.addResourceHandler(uriPath.getHtml() + "/**")
-                .addResourceLocations("file:///" + resourceLocation.getHtml() + "/");
-    }
-
-    @Override
-    public void addCorsMappings(CorsRegistry registry) {
-        registry.addMapping("/**")
-                .allowedOrigins("*");
+                .addResourceLocations(Path.of(resourceLocation.getAsset()).toUri().toString());
     }
 }

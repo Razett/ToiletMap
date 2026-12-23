@@ -31,6 +31,6 @@ public class AddToiletREQ {
     private String womanPW;
     private Boolean womanNeedKey;
     private Integer floor;
-    private Integer score;
+    private java.math.BigDecimal score;
     private String memo;
 }

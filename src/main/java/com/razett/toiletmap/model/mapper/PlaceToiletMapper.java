@@ -1,14 +1,12 @@
 package com.razett.toiletmap.model.mapper;
 
-import com.razett.toiletmap.entity.Place;
 import com.razett.toiletmap.entity.PlaceToilet;
-import com.razett.toiletmap.model.PlaceInfoDTO;
 import com.razett.toiletmap.model.ToiletDTO;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Component;
 
-import java.util.Optional;
+import java.math.BigDecimal;
 
 /**
  * Place Entity와 DTO 사이간 변환 Component
@@ -22,15 +20,21 @@ import java.util.Optional;
 public class PlaceToiletMapper {
     private final ModelMapper modelMapper;
 
-    public ToiletDTO toDTO(PlaceToilet placeToilet) {
-        return Optional.ofNullable(placeToilet)
-                .map(u -> modelMapper.map(u, ToiletDTO.class))
-                .orElse(null);
+    public static Integer storedScore(BigDecimal score) {
+        return score == null ? null : score.movePointRight(1).intValueExact();
     }
 
-    public PlaceToilet toEntity(ToiletDTO toiletDTO) {
-        return Optional.ofNullable(toiletDTO)
-                .map(u -> modelMapper.map(u, PlaceToilet.class))
-                .orElse(null);
+    public ToiletDTO toDTO(PlaceToilet entry) {
+        if (entry == null) return null;
+        ToiletDTO dto = modelMapper.map(entry, ToiletDTO.class);
+        dto.setScore(entry.getScore() == null ? null : BigDecimal.valueOf(entry.getScore(), 1));
+        return dto;
+    }
+
+    public PlaceToilet toEntity(ToiletDTO dto) {
+        if (dto == null) return null;
+        PlaceToilet entry = modelMapper.map(dto, PlaceToilet.class);
+        entry.setScore(storedScore(dto.getScore()));
+        return entry;
     }
 }

@@ -8,7 +8,11 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import jakarta.servlet.DispatcherType;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 
@@ -18,34 +22,32 @@ import org.springframework.security.web.SecurityFilterChain;
 public class SpringSecurityConfig {
 
     private final UserService userService;
-    private final PasswordEncoder passwordEncoder; ;
+    private final PasswordEncoder passwordEncoder;
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, @Value("${JWT_SECRET:}") String secret) throws Exception {
+        JwtCookie jwt = new JwtCookie(userService, secret);
         http
                 .authorizeHttpRequests(authorize -> authorize
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/mypage/**").hasAuthority("MEMBER")
                         .requestMatchers("/apple-touch-icon.png", "/manifest.json", "/serviceworker.js", "/css/**", "/js/**", "/data/**", "/asset/**", "/font/**", "/login").permitAll()
                         .anyRequest().authenticated()
                 )
-                .formLogin(login -> login
-                        .loginPage("/login")
-                        .usernameParameter("username")
-                        .passwordParameter("password")
-                        .defaultSuccessUrl("/", true)
-                )
-                .logout(logout -> logout
-                        .logoutUrl("/logout")
-                        .logoutSuccessUrl("/")
-                        .invalidateHttpSession(true)
-                )
-                .sessionManagement(session -> session
-                        .invalidSessionUrl("/login")
-                )
-                .csrf(AbstractHttpConfigurer::disable)
-                .headers(headers -> headers
-                        .cacheControl(cache -> cache.disable())
-                );
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .requestCache(cache -> cache.disable())
+                .csrf(csrf -> csrf.csrfTokenRepository(new CookieCsrfTokenRepository()))
+                // JWT restoration must not trigger the new-login CSRF rotation on every request.
+                .addFilterBefore(jwt, AuthorizationFilter.class)
+                .formLogin(login -> login.loginPage("/login").loginProcessingUrl("/rest/auth/login")
+                        .successHandler((req, res, auth) -> jwt.issue(req, res, auth.getName()))
+                        .failureHandler((req, res, error) -> res.setStatus(401)).permitAll())
+                .logout(logout -> logout.logoutUrl("/rest/auth/logout").deleteCookies("tm_access")
+                        .logoutSuccessHandler((req, res, auth) -> res.setStatus(204)))
+                .exceptionHandling(errors -> errors.authenticationEntryPoint((req, res, error) -> {
+                    if (req.getRequestURI().startsWith("/rest/")) res.setStatus(401);
+                    else res.sendRedirect("/login");
+                }));
 
         return http.build();
     }

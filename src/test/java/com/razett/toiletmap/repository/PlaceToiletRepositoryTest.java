@@ -24,6 +24,6 @@ public class PlaceToiletRepositoryTest {
         Place place = placeRepository.findByPlaceId("26805340");
         Users user = userRepository.findByUsername("jiwonj");
 
-        placeToiletRepository.save(PlaceToilet.builder().place(place).user(user).manPW("1234").womanPW("1234").manNeedKey(false).womanNeedKey(false).floor(1).score(5).build());
+        placeToiletRepository.save(PlaceToilet.builder().place(place).user(user).manPW("1234").womanPW("1234").manNeedKey(false).womanNeedKey(false).floor(1).score(50).build());
     }
 }

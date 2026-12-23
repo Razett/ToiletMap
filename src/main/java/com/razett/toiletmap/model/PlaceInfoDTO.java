@@ -29,6 +29,7 @@ public class PlaceInfoDTO {
     private String mapx;
     private String mapy;
 
+    @com.fasterxml.jackson.annotation.JsonIgnore
     private Users user;
     private Double distance;
 }
