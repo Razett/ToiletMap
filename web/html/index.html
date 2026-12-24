@@ -7,6 +7,12 @@
   <!-- Lucian UX/UI Prompt #027 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#027 -->
   <nav class="u027" aria-label="지도 메뉴">
     <strong>ToiletMap</strong>
+    <div id="refresh-hint" role="status" hidden>
+      <span class="pull-demo" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M12 4v15m-6-6 6 6 6-6"/></svg>
+      </span>
+      <span>헤더를 당기면 <strong>페이지 전체</strong>가,<br>목록을 당기면 <strong>목록만</strong> 새로고침돼요.</span>
+    </div>
     <div class="u027-nav">
       <button type="button" id="alerts" hidden th:hidden="${admin != true}" aria-label="신고 알림" aria-haspopup="dialog">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 4 0 5.5 2 8H4c2-2.5 2-4 2-8ZM10.5 20a1.75 1.75 0 0 0 3 0"/></svg>
