@@ -1,4 +1,4 @@
-const CACHE = 'toiletmap-static-v64';
+const CACHE = 'toiletmap-static-v77';
 const files = [
     '/css/app.css',
     '/js/theme.js',

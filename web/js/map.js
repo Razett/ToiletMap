@@ -189,6 +189,22 @@
             console.warn('지도 초기화 실패', error);
         }
     }
+    if (map) {
+        // The SDK can retain its initial tile viewport after an iOS layout change.
+        const container = $('#map').parentElement;
+        function syncMapSize() {
+            const { clientWidth: width, clientHeight: height } = container;
+            if (!width || !height) return;
+            const size = map.getSize();
+            if (size.width !== width || size.height !== height) {
+                map.setSize(new maps.Size(width, height));
+            }
+        }
+        window.addEventListener('pageshow', syncMapSize);
+        if (window.ResizeObserver) new ResizeObserver(syncMapSize).observe(container);
+        else window.addEventListener('resize', syncMapSize);
+        syncMapSize();
+    }
     let gps,
         selected,
         moved = false;
@@ -411,6 +427,7 @@
     }
     function locate(auto = false) {
         const useApproximateLocation = async () => {
+            if (auto) showRefreshHint();
             if (auto && (moved || keyword || isSearchOpen() || feed.scrollTop > 0)) return;
             try {
                 const result = await post('/rest/location/location', {});
@@ -435,6 +452,7 @@
         if (!navigator.geolocation) return useApproximateLocation();
         navigator.geolocation.getCurrentPosition(
             ({ coords }) => {
+                if (auto) showRefreshHint();
                 const pos = { lat: coords.latitude, lng: coords.longitude };
                 if (map && !$('#map').hidden) {
                     gps?.setMap(null);
@@ -1444,13 +1462,46 @@
             setSaving(false);
         }
     };
-    window.addEventListener('resize', resize);
-    resize();
-    enablePullRefresh(nav, reloadPage, true);
-    enablePullRefresh(feed, () => {
+    function refreshList() {
         useMapCenter();
         return reload(keyword);
-    });
+    }
+    const headerPullEnabled = enablePullRefresh(nav, reloadPage, true);
+    enablePullRefresh(feed, refreshList);
+
+    // Standalone mode changes the page height. Measure after applying it and
+    // track later viewport/safe-area layout changes that do not fire window.resize.
+    window.addEventListener('resize', resize);
+    window.addEventListener('pageshow', resize);
+    if (window.ResizeObserver) new ResizeObserver(resize).observe(sheet);
+    resize();
+
+    function showRefreshHint() {
+        if (!headerPullEnabled || !navigator.maxTouchPoints) return;
+        const key = 'tm.headerPull.seen';
+        try {
+            if (localStorage.getItem(key)) return;
+        } catch {
+            return;
+        }
+        if (document.hidden) {
+            document.addEventListener('visibilitychange', showRefreshHint, { once: true });
+            return;
+        }
+        if (isSearchOpen() || $('dialog[open]') || $('.page-layer.displaced')) return;
+        const hint = $('#refresh-hint');
+        hint.hidden = false;
+        try { localStorage.setItem(key, '1'); } catch {}
+        const timer = setTimeout(dismiss, 5000);
+        function dismiss() {
+            clearTimeout(timer);
+            hint.hidden = true;
+            document.removeEventListener('pointerdown', dismiss, true);
+            document.removeEventListener('keydown', dismiss, true);
+        }
+        document.addEventListener('pointerdown', dismiss, true);
+        document.addEventListener('keydown', dismiss, true);
+    }
     reload();
     locate(true);
 })();

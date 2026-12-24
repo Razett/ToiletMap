@@ -1,7 +1,10 @@
 const $ = (selector) => document.querySelector(selector);
 restoreTheme();
-// Dialog autofocus can inherit :focus-visible from the previously focused input.
 const standaloneMode = matchMedia('(display-mode: standalone)');
+// Apply the PWA viewport before the map SDK measures its container.
+if (navigator.standalone || standaloneMode.matches) document.documentElement.classList.add('standalone');
+
+// Dialog autofocus can inherit :focus-visible from the previously focused input.
 document.addEventListener('pointerdown', (event) => {
     const touch = event.pointerType === 'touch' || event.pointerType === 'pen';
     document.documentElement.classList.toggle('touch-input', touch);
@@ -104,18 +107,32 @@ async function post(path, data, signal) {
 }
 
 function enablePullRefresh(scroller, refresh, fullPage = false) {
-    if (!navigator.standalone && !matchMedia('(display-mode: standalone)').matches) return;
-    document.documentElement.classList.add('standalone');
+    const standalone = navigator.standalone || standaloneMode.matches;
+    if (!standalone && !(scroller.matches('.u027, #feed') && navigator.maxTouchPoints > 0)) return false;
     const indicator = document.createElement('div');
     indicator.className = 'pull-refresh';
     indicator.setAttribute('role', 'status');
     const label = document.createElement('span');
-    indicator.append(document.createElement('span'), label);
+    const threshold = 92;
+    const pullScale = 0.82;
+    const headerPull = scroller.matches('.u027');
+    const progressRing = headerPull || scroller.matches('#feed');
+    if (headerPull) indicator.classList.add('header-pull');
+    if (progressRing) {
+        indicator.innerHTML = `<svg viewBox="0 0 20 20" aria-hidden="true">
+            <circle cx="10" cy="10" r="8"/>
+            <circle class="pull-arc" cx="10" cy="10" r="8" pathLength="100"/>
+        </svg>`;
+    } else {
+        indicator.append(document.createElement('span'));
+    }
+    indicator.append(label);
     const layer = fullPage ? $('.page-layer') : null;
     if (layer) {
         indicator.classList.add('underlay');
         layer.before(indicator);
     } else scroller.parentElement.append(indicator);
+    let arcStart = 0;
     let start,
         dragging = false,
         ready = false,
@@ -139,6 +156,14 @@ function enablePullRefresh(scroller, refresh, fullPage = false) {
                 e.target.closest('.u027-pop,input,textarea,select,a,button:not(.pick),[contenteditable]')
             )
                 return;
+            if (headerPull && standalone) {
+                const style = getComputedStyle(scroller);
+                const inset = parseFloat(style.top) - parseFloat(style.getPropertyValue('--top-gap'));
+                // At the trigger distance the ring center is inset + half the revealed gap.
+                // Start drawing only when the top edge has cleared the safe area.
+                const radius = indicator.querySelector('svg').getBoundingClientRect().height / 2;
+                arcStart = inset > 0 ? (inset + radius) / (inset + threshold * pullScale / 2) : 0;
+            }
             start = e.touches[0];
         },
         { passive: true }
@@ -153,27 +178,35 @@ function enablePullRefresh(scroller, refresh, fullPage = false) {
             if (!dragging && Math.max(Math.abs(dx), Math.abs(dy)) < 5) return;
             if (dy <= 0 || (!dragging && Math.abs(dx) >= dy)) return reset();
             e.preventDefault();
-            const progress = Math.min(1, dy / 92);
+            const progress = Math.min(1, dy / threshold);
             if (!dragging || ready !== (progress === 1)) {
                 ready = progress === 1;
                 label.textContent = ready ? '놓으면 새로고침' : '아래로 당겨 새로고침';
             }
             dragging = true;
             if (layer) {
+                const gap = Math.min(124, dy * pullScale);
+                if (headerPull) indicator.style.setProperty('--pull-gap', gap + 'px');
                 layer.classList.add('pulling', 'displaced');
                 layer.style.setProperty('--rounding', (progress * progress * (3 - 2 * progress)).toFixed(3));
                 layer.style.setProperty(
                     '--pull-distance',
                     'calc(' +
-                        Math.min(124, dy * 0.82) +
+                        gap +
                         'px + ' +
                         progress +
                         ' * env(safe-area-inset-top,0px))'
                 );
             }
             indicator.style.setProperty('--pull-progress', progress);
-            indicator.style.setProperty('--pull-y', progress * 32 - 12 + 'px');
-            indicator.style.setProperty('--pull-turn', progress * 300 + 'deg');
+            if (headerPull && standalone) {
+                const arc = Math.max(0, (progress - arcStart) / (1 - arcStart));
+                indicator.style.setProperty('--arc-progress', arc);
+            }
+            if (!headerPull) {
+                indicator.style.setProperty('--pull-y', progress * 32 - 12 + 'px');
+                if (!progressRing) indicator.style.setProperty('--pull-turn', progress * 300 + 'deg');
+            }
             indicator.classList.add('tracking');
         },
         { passive: false }
@@ -186,6 +219,7 @@ function enablePullRefresh(scroller, refresh, fullPage = false) {
             reset();
             if (!run) return;
             busy = true;
+            if (headerPull) indicator.style.setProperty('--pull-gap', '76px');
             indicator.classList.add('refreshing');
             label.textContent = '새로고침 중';
             layer?.style.setProperty('--rounding', '1');
@@ -205,6 +239,7 @@ function enablePullRefresh(scroller, refresh, fullPage = false) {
     scroller.addEventListener('touchcancel', reset);
     document.addEventListener('visibilitychange', reset);
     window.addEventListener('pageshow', reset);
+    return true;
 }
 
 async function reloadPage() {

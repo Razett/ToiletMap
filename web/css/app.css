@@ -20,7 +20,8 @@
     --button: #2158dc;
     --error: #bd3543;
     --shadow: 0 8px 36px #18284420, 0 2px 6px #1828440d;
-    --top: calc(12px + env(safe-area-inset-top, 0px));
+    --top-gap: 12px;
+    --top: calc(var(--top-gap) + env(safe-area-inset-top, 0px));
     --bottom: max(14px, env(safe-area-inset-bottom, 0px));
     --left: max(14px, env(safe-area-inset-left, 0px));
     --right: max(14px, env(safe-area-inset-right, 0px));
@@ -95,7 +96,7 @@ button:disabled {
     outline: 3px solid var(--blue);
     outline-offset: 2px;
 }
-.pointer-focus button:focus {
+.pointer-focus :is(button, dialog, dialog .modal-body):focus {
     outline: none;
 }
 [hidden],
@@ -329,6 +330,32 @@ html.standalone {
     opacity: var(--pull-progress, 1);
     transform: translate(-50%, var(--pull-y, 12px));
     transition: none;
+}
+.pull-refresh.header-pull {
+    top: calc(var(--pull-gap, 0px) / 2 + var(--pull-progress, 0) * env(safe-area-inset-top, 0px));
+    transform: translate(-50%, -50%);
+    padding-block: 0;
+}
+.pull-refresh svg {
+    width: 18px;
+    height: 18px;
+    transform: rotate(-90deg);
+    stroke: var(--line);
+    stroke-width: 2.4;
+}
+.pull-refresh .pull-arc {
+    stroke: var(--blue);
+    stroke-dasharray: 100;
+    stroke-dashoffset: calc(100 - 100 * var(--arc-progress, var(--pull-progress, 0)));
+}
+.header-pull.refreshing {
+    transition: top .32s cubic-bezier(.22, .8, .26, 1);
+}
+.pull-refresh.refreshing svg {
+    animation: pull-complete 180ms ease-out;
+}
+@keyframes pull-complete {
+    50% { transform: rotate(-90deg) scale(1.12); }
 }
 .pull-refresh.refreshing span:first-child {
     animation: pull-spin 0.7s linear infinite;
@@ -567,6 +594,57 @@ header {
     height: 62px;
     border-radius: 20px;
 }
+#refresh-hint {
+    position: absolute;
+    top: calc(100% + 14px);
+    left: 8px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 18px 12px 14px;
+    border-radius: 18px;
+    color: var(--paper);
+    background: var(--ink);
+    box-shadow: var(--shadow);
+    font-size: 14px;
+    line-height: 1.5;
+    pointer-events: none;
+    animation: hint-in .24s ease-out both;
+}
+#refresh-hint::before {
+    content: '';
+    position: absolute;
+    left: 23px;
+    top: -5px;
+    width: 12px;
+    height: 12px;
+    background: inherit;
+    transform: rotate(45deg);
+    border-radius: 2px;
+}
+.pull-demo {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 44px;
+    border-radius: 16px;
+    background: color-mix(in srgb, currentColor 14%, transparent);
+}
+.pull-demo svg {
+    width: 19px;
+    height: 19px;
+    stroke-width: 2.2;
+    animation: demonstrate-pull 1.4s .2s ease-in-out 3;
+}
+@keyframes demonstrate-pull {
+    0%, 100% { transform: translateY(0); }
+    20% { transform: translateY(-9px); }
+    60%, 72% { transform: translateY(9px); }
+}
+@keyframes hint-in {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+}
 .u027 > strong,
 .u027-nav {
     position: absolute;
@@ -618,6 +696,17 @@ header {
     left: 0;
     width: 44px;
     height: 44px;
+}
+.u027-nav button:active,
+.u027 #find:active,
+#toilet-filter:active,
+dialog > header button:enabled:active {
+    background-color: var(--wash);
+    transition-duration: 0.08s, 0s;
+}
+.u027 #cancel:active::before {
+    background-color: var(--line);
+    transition-duration: 0s;
 }
 .u027 #find:focus-visible {
     outline-offset: -4px;
@@ -783,9 +872,10 @@ header {
 #toilet-filter {
     display: flex;
     align-items: center;
-    justify-content: flex-end;
+    justify-content: center;
     gap: 4px;
-    min-width: 56px;
+    padding-inline: 10px;
+    margin-inline: -10px;
     color: var(--dim);
 }
 #toilet-filter:not([value="ALL"]), #toilet-filter[aria-expanded="true"] {
