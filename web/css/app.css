@@ -95,6 +95,9 @@ button:disabled {
     outline: 3px solid var(--blue);
     outline-offset: 2px;
 }
+.pointer-focus button:focus {
+    outline: none;
+}
 [hidden],
 p:empty {
     display: none !important;
@@ -552,11 +555,6 @@ header {
 .action {
     color: var(--blue);
 }
-@media (hover: hover) and (pointer: fine) {
-    .pick:hover {
-        background: var(--wash);
-    }
-}
 /* Lucian UX/UI Prompt #027 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#027 */
 .u027 {
     --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -677,11 +675,6 @@ header {
 .u027 #cancel svg {
     position: relative;
 }
-@media (hover: hover) and (pointer: fine) {
-    .u027 #cancel:hover::before {
-        background: var(--line);
-    }
-}
 .u027 #cancel svg,
 #close svg {
     width: 19px;
@@ -760,12 +753,6 @@ header {
     background: none;
     color: var(--blue);
     font-weight: 700;
-}
-@media (hover: hover) and (pointer: fine) {
-    .u027 li:hover,
-    .u027 button:not(#find, #cancel):hover {
-        background: var(--wash);
-    }
 }
 .sheet-frame {
     display: contents;
@@ -857,12 +844,9 @@ header {
     border-width: 0 0 2px 2px;
     transform: translateY(-2px) rotate(-45deg);
 }
-#filter-menu button:focus-visible, #filter-menu button:active {
+:root:not(.pointer-focus) #filter-menu button:focus-visible, #filter-menu button:active {
     background: var(--wash);
     outline-offset: -2px;
-}
-@media (hover: hover) {
-    #filter-menu button:hover { background: var(--wash); }
 }
 @media (max-width: 350px) {
     #heading { font-size: 18px; }
@@ -1721,6 +1705,17 @@ fieldset {
         font-size: 16px;
     }
 }
+@media (hover: hover) and (pointer: fine) and (display-mode: browser) {
+    :where(html:not(.standalone, .touch-input)) :is(.pick, .report-row):hover,
+    :where(html:not(.standalone, .touch-input)) .u027 li:hover,
+    :where(html:not(.standalone, .touch-input)) .u027 button:not(#find, #cancel):hover,
+    :where(html:not(.standalone, .touch-input)) #filter-menu button:hover {
+        background: var(--wash);
+    }
+    :where(html:not(.standalone, .touch-input)) .u027 #cancel:hover::before {
+        background: var(--line);
+    }
+}
 @media (prefers-reduced-motion: reduce) {
     *,
     *:before,
@@ -1820,11 +1815,8 @@ fieldset {
     font-size: 14px;
     color: var(--dim);
 }
-.report-row:active, .report-row:focus-visible {
+.report-row:active, :root:not(.pointer-focus) .report-row:focus-visible {
     background: var(--wash);
-}
-@media (hover: hover) {
-    .report-row:hover { background: var(--wash); }
 }
 #more-reports {
     flex: none;
