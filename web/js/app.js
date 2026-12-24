@@ -1,5 +1,20 @@
 const $ = (selector) => document.querySelector(selector);
 restoreTheme();
+// Dialog autofocus can inherit :focus-visible from the previously focused input.
+const standaloneMode = matchMedia('(display-mode: standalone)');
+document.addEventListener('pointerdown', (event) => {
+    const touch = event.pointerType === 'touch' || event.pointerType === 'pen';
+    document.documentElement.classList.toggle('touch-input', touch);
+    document.documentElement.classList.toggle('pointer-focus', touch || standaloneMode.matches || !!navigator.standalone);
+}, true);
+// Hybrid devices can still match hover: hover after a touch.
+document.addEventListener('pointerover', (event) => {
+    if (event.pointerType === 'mouse') document.documentElement.classList.remove('touch-input');
+}, true);
+document.addEventListener('keydown', (event) => {
+    if (event.key === 'Tab' || event.key.startsWith('Arrow') || event.key === 'Enter' || event.key === ' ')
+        document.documentElement.classList.remove('pointer-focus');
+}, true);
 if ($('#map'))
     window.navermap_authFailure = () => {
         $('#map').hidden = true;
