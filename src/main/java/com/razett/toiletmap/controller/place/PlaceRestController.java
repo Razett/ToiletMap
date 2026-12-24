@@ -52,6 +52,8 @@ public class PlaceRestController {
                     place.setIsSaved(place.getToiletDTO() != null);
                 }
             }
+            placeService.loadDetails(results.stream().map(KakaoPlace::getToiletDTO)
+                    .filter(java.util.Objects::nonNull).toList(), user.getUsersDTO().getIdx());
             return ResponseEntity.ok(results);
         } catch (PlaceSearchService.SearchUnavailable e) {
             return ResponseEntity.status(502).build();
@@ -127,6 +129,7 @@ public class PlaceRestController {
 
         toiletDTO.setWomanPW(addToiletREQ.getWomanNeedKey() ? "" : addToiletREQ.getWomanPW());
         toiletDTO.setWomanNeedKey(addToiletREQ.getWomanNeedKey());
+        toiletDTO.setPaperAvailable(addToiletREQ.getPaperAvailable());
         toiletDTO.setFloor(addToiletREQ.getFloor());
         toiletDTO.setScore(addToiletREQ.getScore());
 

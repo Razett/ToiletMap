@@ -33,4 +33,6 @@ public class AddToiletREQ {
     private Integer floor;
     private java.math.BigDecimal score;
     private String memo;
+    private Boolean paperAvailable;
+    private Long reportId;
 }

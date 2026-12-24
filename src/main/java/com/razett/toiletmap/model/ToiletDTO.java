@@ -19,6 +19,7 @@ import lombok.*;
 public class ToiletDTO {
     private Long id;
     private boolean editable;
+    private boolean reportPending;
     private String manPW;
     private Boolean manNeedKey;
     private String womanPW;
@@ -26,6 +27,7 @@ public class ToiletDTO {
     private Integer floor;
     private java.math.BigDecimal score;
     private String memo;
+    private Boolean paperAvailable;
 
     @com.fasterxml.jackson.annotation.JsonIgnore
     private Users users;
