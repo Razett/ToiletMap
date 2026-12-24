@@ -1,13 +1,17 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{base/base :: head}"></head>
-<body class="home">
+<body class="home" th:attr="data-admin=${admin}">
   <div class="page-layer u336">
   <div class="u336-map"><main class="u381" id="map" aria-label="화장실 지도"></main><div class="u336-dim"></div></div>
   <!-- Lucian UX/UI Prompt #027 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#027 -->
   <nav class="u027" aria-label="지도 메뉴">
     <strong>ToiletMap</strong>
     <div class="u027-nav">
+      <button type="button" id="alerts" hidden th:hidden="${admin != true}" aria-label="신고 알림" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 4 0 5.5 2 8H4c2-2.5 2-4 2-8ZM10.5 20a1.75 1.75 0 0 0 3 0"/></svg>
+        <span hidden></span>
+      </button>
       <button id="edit" aria-label="편집"><svg viewBox="0 0 24 24"><path d="m4 16 13-13 4 4L8 20l-5 1ZM14 6l4 4"/></svg></button>
       <button th:replace="~{base/base :: theme}"></button>
     </div>
@@ -24,11 +28,32 @@
     </div>
   </nav>
   <!-- Lucian UX/UI Prompt 336 · MIT © 2026 Seokwoooo -->
+  <template id="paper-icon">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M17.5 3H9C6.2 3 4.5 5.7 4.5 9v6c0 2.4-.7 4.2-2 5.5h9c1.3-1.3 2-3.1 2-5.5V9"/>
+      <ellipse cx="17.5" cy="9" rx="4" ry="6"/>
+      <path d="M17.5 7.5v3M6.8 14h.6m3 0h.6"/>
+    </svg>
+  </template>
   <div class="sheet-frame">
   <section id="sheet" aria-labelledby="heading">
     <button id="locate" aria-label="현재 위치"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg></button>
     <button id="handle" aria-label="목록 높이 변경"></button>
-    <header><h1 id="heading">저장한 화장실</h1></header>
+    <header>
+      <h1 id="heading">저장한 화장실</h1>
+      <div class="sheet-filter">
+        <button type="button" id="toilet-filter" value="ALL" aria-haspopup="menu" aria-controls="filter-menu"
+                aria-expanded="false" aria-label="화장실 필터, 전체">
+          <span>전체</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div id="filter-menu" role="menu" aria-label="저장한 화장실 필터" hidden>
+          <button type="button" role="menuitemradio" tabindex="-1" aria-checked="true" value="ALL">전체</button>
+          <button type="button" role="menuitemradio" tabindex="-1" aria-checked="false" value="PAPER">휴지 비치됨</button>
+          <button type="button" role="menuitemradio" tabindex="-1" aria-checked="false" value="RATED">별점 3점 이상</button>
+        </div>
+      </div>
+    </header>
     <div id="feed">
       <div id="rows"></div>
       <div id="skeleton" aria-hidden="true" hidden><div></div><div></div><div></div></div>
@@ -41,33 +66,119 @@
     <header><h2 id="cluster-heading">가까운 장소</h2>
       <form method="dialog"><button aria-label="닫기"><svg viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button></form>
     </header>
-    <div id="cluster-options"></div>
+    <div id="cluster-options" class="modal-body"></div>
+  </dialog>
+  <dialog id="reports" aria-labelledby="reports-title">
+    <header><h2 id="reports-title">신고 내역</h2>
+      <button type="button" id="close-reports" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
+    </header>
+    <form id="report-form" hidden>
+      <div class="modal-body">
+        <strong id="report-place"></strong>
+        <label>신고 내용<textarea name="message" maxlength="512" required rows="4" placeholder="잘못된 정보와 수정할 내용을 알려 주세요"></textarea></label>
+      </div>
+      <footer class="modal-actions"><button class="primary">신고하기</button></footer>
+    </form>
+    <div id="inbox" class="modal-body"></div>
+    <button id="more-reports" hidden>더 보기</button>
+    <p role="alert"></p>
   </dialog>
   <dialog id="editor" aria-labelledby="title">
     <header><h2 id="title">화장실 추가</h2><button type="button" aria-label="닫기" id="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button></header>
-    <strong id="place"></strong><p id="address"></p>
-    <!-- Lucian UX/UI Prompt 433 · MIT © 2026 Seokwoooo -->
     <form id="add">
-      <fieldset><legend>남자 화장실</legend>
-        <label><input type="checkbox" name="manNeedKey">열쇠 필요</label>
-        <input aria-label="남자 화장실 비밀번호" name="manPW" maxlength="10" required placeholder="비밀번호">
-      </fieldset>
-      <label><input type="checkbox" role="switch" name="same">여자 화장실도 동일</label>
-      <fieldset id="woman"><legend>여자 화장실</legend>
-        <label><input type="checkbox" name="womanNeedKey">열쇠 필요</label>
-        <input aria-label="여자 화장실 비밀번호" name="womanPW" maxlength="10" required placeholder="비밀번호">
-      </fieldset>
-      <label>층수<input type="number" name="floor" placeholder="지하 1층은 -1" min="-99" max="999"></label>
-      <div class="rating-field">
-        <label for="score">평점 (선택)</label>
-        <output id="rating-value" for="score">미평가</output>
-        <div class="star-slider">
-          <span aria-hidden="true"></span>
-          <input id="score" name="score" type="range" min="0" max="5" step="0.5" value="0">
-        </div>
+      <div class="modal-body">
+        <strong id="place"></strong><p id="address"></p>
+        <!-- Lucian UX/UI Prompt 433 · MIT © 2026 Seokwoooo -->
+        <section id="report-note" hidden>
+          <header><strong>신고 내용</strong><time></time></header>
+          <p></p>
+        </section>
+        <section class="editor-section">
+          <div class="editor-heading">
+            <h3 id="man-title">남자 화장실</h3>
+          </div>
+          <fieldset class="access-fields" aria-labelledby="man-title">
+            <input aria-label="남자 화장실 비밀번호" name="manPW" maxlength="10" required placeholder="비밀번호">
+            <div class="access-segments">
+              <label>
+                <input type="radio" name="manNeedKey" aria-label="비밀번호" title="비밀번호" value="false" checked>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="4" y="2" width="16" height="20" rx="4"/>
+                  <path stroke-width="2.3" d="M8 7h.01M12 7h.01M16 7h.01M8 12h.01M12 12h.01M16 12h.01M8 17h.01M12 17h.01M16 17h.01"/>
+                </svg>
+              </label>
+              <label>
+                <input type="radio" name="manNeedKey" aria-label="열쇠 필요" title="열쇠 필요" value="true">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M14 14a6 6 0 1 0-4-4l-8 8v4h4v-3h3v-3h3Z"/>
+                  <circle cx="16.5" cy="7.5" r="1"/>
+                </svg>
+              </label>
+            </div>
+          </fieldset>
+        </section>
+        <section class="editor-section">
+          <div class="editor-heading">
+            <h3 id="woman-title">여자 화장실</h3>
+            <label class="switch-row">남자와 동일
+              <input type="checkbox" role="switch" name="same" aria-label="여자 화장실도 남자 화장실과 동일" aria-controls="woman">
+            </label>
+          </div>
+          <fieldset class="access-fields" id="woman" aria-labelledby="woman-title">
+            <input aria-label="여자 화장실 비밀번호" name="womanPW" maxlength="10" required placeholder="비밀번호">
+            <div class="access-segments">
+              <label>
+                <input type="radio" name="womanNeedKey" aria-label="비밀번호" title="비밀번호" value="false" checked>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="4" y="2" width="16" height="20" rx="4"/>
+                  <path stroke-width="2.3" d="M8 7h.01M12 7h.01M16 7h.01M8 12h.01M12 12h.01M16 12h.01M8 17h.01M12 17h.01M16 17h.01"/>
+                </svg>
+              </label>
+              <label>
+                <input type="radio" name="womanNeedKey" aria-label="열쇠 필요" title="열쇠 필요" value="true">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M14 14a6 6 0 1 0-4-4l-8 8v4h4v-3h3v-3h3Z"/>
+                  <circle cx="16.5" cy="7.5" r="1"/>
+                </svg>
+              </label>
+            </div>
+          </fieldset>
+        </section>
+        <section class="editor-section">
+          <div class="editor-heading"><h3>부가 정보</h3></div>
+          <div class="extra-fields">
+            <div class="floor-field">
+              <label for="floor">층수</label>
+              <div class="floor-stepper">
+                <button type="button" id="floor-down" aria-label="층수 낮추기" aria-controls="floor">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
+                </button>
+                <input id="floor" type="number" name="floor" placeholder="지하 1층은 -1" min="-99" max="999">
+                <button type="button" id="floor-up" aria-label="층수 높이기" aria-controls="floor">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="rating-field">
+              <label for="score">평점</label>
+              <output id="rating-value" for="score">미평가</output>
+              <div class="star-slider">
+                <span aria-hidden="true"></span>
+                <input id="score" name="score" type="range" min="0" max="5" step="0.5" value="0">
+              </div>
+            </div>
+            <label class="switch-row" id="paper-label">휴지 비치
+              <input type="checkbox" name="paperAvailable" role="switch">
+            </label>
+            <label class="memo-field">메모<textarea name="memo" maxlength="512" rows="2" placeholder="출입 방법이나 위치를 남겨 주세요"></textarea></label>
+          </div>
+        </section>
       </div>
-      <label>메모<textarea name="memo" maxlength="512" rows="2" placeholder="출입 방법이나 위치를 남겨 주세요"></textarea></label>
-      <p role="alert"></p><button class="primary">저장하기</button>
+      <p role="alert"></p>
+      <footer class="modal-actions">
+        <button type="button" id="dismiss-report" hidden>미반영 처리</button>
+        <button class="primary">저장하기</button>
+      </footer>
     </form>
   </dialog>
   <div id="toast" role="status"></div>

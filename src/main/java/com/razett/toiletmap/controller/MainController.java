@@ -1,5 +1,8 @@
 package com.razett.toiletmap.controller;
 
+import com.razett.toiletmap.model.LoginUser;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.ui.Model;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -16,7 +19,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 public class MainController {
 
     @RequestMapping("/")
-    private String index() {
+    public String index(@AuthenticationPrincipal LoginUser user, Model model) {
+        model.addAttribute("admin", user != null && LoginUser.isAdmin(user.getUsersDTO().getIdx()));
         return "index";
     }
 

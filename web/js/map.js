@@ -116,7 +116,7 @@
     }
     for (const grip of [handle, sheet.querySelector('header')]) {
         grip.onpointerdown = (e) => {
-            if (drag || e.button !== 0) return;
+            if (drag || e.button !== 0 || e.target.closest('.sheet-filter')) return;
             grip.setPointerCapture(e.pointerId);
             if (frame) cancelAnimationFrame(frame);
             frame = velocity = 0;
@@ -220,7 +220,9 @@
         const options = $('#cluster-options');
         options.replaceChildren();
         for (const pin of group.items) {
-            const button = element('button', pin.label);
+            const button = element('button', pin.row.querySelector('.place-heading strong').textContent);
+            const rating = pin.row.querySelector('.rating');
+            if (rating) button.append(' ', rating.cloneNode(true));
             button.append(element('small', pin.address));
             button.onclick = () => {
                 chooser.close();
@@ -229,6 +231,7 @@
             options.append(button);
         }
         chooser.showModal();
+        options.scrollTop = 0;
     }
     function groupPins(projection, zoom) {
         if (!projection || zoom >= DEFAULT_ZOOM) {
@@ -483,6 +486,36 @@
     let terms = [],
         active = -1;
     const isSearchOpen = () => nav.classList.contains('open');
+    const viewport = window.visualViewport;
+    if (viewport) {
+        function fitDialogs() {
+            if (viewport.scale !== 1) return;
+            const style = document.documentElement.style;
+            style.setProperty('--visible-height', viewport.height + 'px');
+            style.setProperty('--visible-top', viewport.offsetTop + 'px');
+        }
+        fitDialogs();
+        viewport.addEventListener('resize', () => {
+            fitDialogs();
+            const field = document.activeElement;
+            if (viewport.scale === 1 && field?.matches('dialog[open] .modal-body :is(input, textarea)')) {
+                requestAnimationFrame(() => {
+                    if (field === document.activeElement) field.scrollIntoView({ block: 'nearest' });
+                });
+            }
+        });
+        viewport.addEventListener('scroll', fitDialogs);
+    }
+    if (viewport && (navigator.standalone || matchMedia('(display-mode: standalone)').matches)) {
+        // On iOS the keyboard can shrink the visual viewport without changing dvh.
+        const fitSuggestions = () => {
+            if (isSearchOpen())
+                popup.style.setProperty('--visible-bottom', viewport.offsetTop + viewport.height + 'px');
+        };
+        viewport.addEventListener('resize', fitSuggestions);
+        viewport.addEventListener('scroll', fitSuggestions);
+        field.addEventListener('focus', fitSuggestions);
+    }
     function remember(term) {
         if (term) terms = [term, ...terms.filter((t) => t !== term)].slice(0, 3);
     }
@@ -656,6 +689,152 @@
         const m = 12742000 * Math.asin(Math.min(1, Math.sqrt(a)));
         return m < 1000 ? Math.round(m) + ' m' : (m / 1000).toFixed(1) + ' km';
     }
+    const admin = document.body.dataset.admin;
+    const bell = $('#alerts'), reports = $('#reports'), reportForm = $('#report-form');
+    const inbox = $('#inbox'), moreReports = $('#more-reports'), reportError = $('#reports [role=alert]');
+    let reportId, reviewToiletId, reportPage, reportBusy = false;
+    let countTimer, countRequest;
+    async function refreshCount() {
+        if (!bell || admin === 'false') return;
+        clearTimeout(countTimer);
+        countRequest?.abort();
+        if (document.hidden) return;
+        const request = new AbortController();
+        countRequest = request;
+        if (admin === 'true') bell.hidden = false;
+        const badge = bell.querySelector('span');
+        try {
+            const count = await post('/rest/reports/count', {}, request.signal);
+            if (request.signal.aborted) return;
+            bell.hidden = false;
+            badge.hidden = !count;
+            badge.textContent = count > 99 ? '99+' : count;
+            bell.setAttribute('aria-label', '미처리 신고 ' + count + '건');
+        } catch {
+            // Keep the last successful count during a temporary outage.
+        } finally {
+            if (countRequest === request) {
+                countRequest = null;
+                if (!document.hidden && (admin === 'true' || !bell.hidden))
+                    countTimer = setTimeout(refreshCount, 15000);
+            }
+        }
+    }
+    $('#close-reports').onclick = () => reports.close();
+    reports.oncancel = (event) => {
+        if (reportBusy) event.preventDefault();
+    };
+    async function reportAction(action) {
+        if (reportBusy) return;
+        reportBusy = true;
+        reportError.textContent = '';
+        $('#close-reports').disabled = moreReports.disabled = reportForm.querySelector('button').disabled = true;
+        try {
+            await action();
+        } catch (error) {
+            reportError.textContent = error.message;
+        } finally {
+            reportBusy = false;
+            $('#close-reports').disabled = moreReports.disabled = reportForm.querySelector('button').disabled = false;
+        }
+    }
+    function submitReport(place, data, markPending) {
+        closeActions();
+        reportForm.reset();
+        reportForm.hidden = false;
+        reportError.textContent = '';
+        $('#reports-title').textContent = '화장실 정보 신고';
+        $('#report-place').textContent = place.title;
+        reportForm.onsubmit = (event) => {
+            event.preventDefault();
+            reportAction(async () => {
+                const message = reportForm.elements.message.value.trim();
+                if (!message) throw Error('신고 내용을 입력해 주세요.');
+                let feedback = '신고가 접수됐습니다.';
+                try {
+                    await post('/rest/reports/submit', { toiletId: data.id, message });
+                } catch (error) {
+                    if (error.status !== 409) throw error;
+                    feedback = error.message;
+                }
+                markPending(true);
+                reports.close();
+                notify(feedback);
+            });
+        };
+        reports.showModal();
+        reportForm.querySelector('.modal-body').scrollTop = 0;
+        reportForm.elements.message.focus();
+    }
+    function reportTime(timestamp, full = false) {
+        const date = new Date(timestamp);
+        const today = date.toDateString() === new Date().toDateString();
+        const options = full ? { dateStyle: 'medium', timeStyle: 'short' }
+            : today ? { hour: '2-digit', minute: '2-digit', hour12: false }
+            : { month: 'numeric', day: 'numeric' };
+        return date.toLocaleString('ko-KR', options);
+    }
+    function alertRow(alert) {
+        const row = element('button', '', 'report-row');
+        row.type = 'button';
+        row.setAttribute('aria-haspopup', 'dialog');
+        row.dataset.id = alert.id;
+        const floor = alert.floor == null ? '' : (alert.floor < 0 ? '지하 ' : '') + Math.abs(alert.floor) + '층';
+        const title = element('span', '', 'report-heading');
+        title.append(element('strong', alert.title || '삭제된 장소'));
+        if (floor) title.append(element('span', floor));
+        const time = element('time', reportTime(alert.createdAt));
+        time.dateTime = new Date(alert.createdAt).toISOString();
+        time.title = reportTime(alert.createdAt, true);
+        const name = alert.reporterName?.trim();
+        const username = alert.reporterUsername?.trim();
+        const reporter = name && username ? name + ' (' + username + ')' : name || username || '정보 없음';
+        row.append(title, time, element('span', '신고자 · ' + reporter, 'report-author'));
+        row.onclick = () => reportAction(async () => {
+            const entry = alert.title == null ? null :
+                await post('/rest/reports/entry', { id: alert.id, toiletId: alert.toiletId });
+            edit(entry?.placeInfoDTO || { title: '삭제된 장소', roadAddress: '' }, entry, alert);
+        });
+        return row;
+    }
+    function finishReview() {
+        const row = inbox.querySelector('[data-id="' + reportId + '"]');
+        const next = row?.nextElementSibling || row?.previousElementSibling;
+        editor.close();
+        row?.remove();
+        refreshCount();
+        if (!moreReports.hidden) {
+            // Removing a row shifts every later page by one.
+            reportAction(() => loadReports(0));
+        } else if (!inbox.childElementCount) {
+            inbox.textContent = '미처리 신고가 없습니다.';
+        }
+        (next || $('#close-reports')).focus({ preventScroll: true });
+    }
+    async function loadReports(page) {
+        const items = await post('/rest/reports/inbox?page=' + page, {});
+        if (!page) inbox.replaceChildren();
+        inbox.append(...items.map(alertRow));
+        if (!inbox.childElementCount) inbox.textContent = '미처리 신고가 없습니다.';
+        moreReports.hidden = items.length < 20;
+        reportPage = page;
+    }
+    if (bell && admin !== 'false') {
+        document.addEventListener('visibilitychange', refreshCount);
+        window.addEventListener('online', refreshCount);
+        refreshCount();
+        bell.onclick = () => {
+            closeActions();
+            inbox.replaceChildren();
+            moreReports.hidden = true;
+            reports.showModal();
+            inbox.scrollTop = 0;
+            refreshCount();
+            reportAction(() => loadReports(0));
+        };
+        moreReports.onclick = () => reportAction(() => loadReports(reportPage + 1));
+    }
+
     const savedRows = new Map();
     function addRow(item) {
         const data = keyword ? item.toiletDTO : item;
@@ -679,7 +858,7 @@
             element('small', place.roadAddress || '주소 정보 없음')
         );
         const detail = element('div', '', 'detail');
-        let pin;
+        let pin, updateReportButton;
         function renderSaved() {
             pick.querySelector('small').textContent = place.roadAddress || '주소 정보 없음';
             pick.querySelector('.codes')?.remove();
@@ -705,9 +884,21 @@
                 );
             heading.querySelector('.rating')?.remove();
             if (data.score > 0) {
-                const rating = element('span', '★ ' + Number(data.score).toFixed(1), 'rating');
+                const rating = element('span', Number(data.score).toFixed(1), 'rating');
+                rating.insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 2 15.1 8.4 22.1 9.4 17 14.4 18.2 21.4 12 18 5.8 21.4 7 14.4 1.9 9.4 8.9 8.4Z"/>
+                </svg>`);
                 rating.setAttribute('aria-label', '5점 만점에 ' + data.score + '점');
                 heading.append(rating);
+            }
+            heading.querySelector('.paper-icon')?.remove();
+            if (data.paperAvailable) {
+                const paper = element('span', '', 'paper-icon');
+                paper.append($('#paper-icon').content.cloneNode(true));
+                paper.setAttribute('role', 'img');
+                paper.setAttribute('aria-label', '휴지 비치');
+                paper.title = '휴지 비치';
+                heading.append(paper);
             }
             pick.append(codes);
             detail.textContent = data.memo || '';
@@ -719,13 +910,14 @@
             }
         }
         function markerLabel() {
-            return place.title + (data?.score ? ' · ★ ' + Number(data.score).toFixed(1) : '');
+            return place.title + (data?.score ? ' · ' + Number(data.score).toFixed(1) + '점' : '');
         }
         if (data) {
             renderSaved();
             if (data.editable)
                 savedRows.set(String(data.id), (saved) => {
                     Object.assign(data, saved);
+                    updateReportButton?.(!!saved.reportPending);
                     renderSaved();
                     if (activeRow === row) {
                         pendingReveal = row;
@@ -740,7 +932,8 @@
         const content = element('div', '', 'row-content');
         content.append(pick, detail);
         row.append(content);
-        if (data?.editable) attachActions(row, content, place, data);
+        if (data && (data.editable || admin === 'false'))
+            updateReportButton = attachActions(row, content, place, data);
         rows.append(row);
         const icon = (active) => ({
             content:
@@ -806,7 +999,63 @@
         pending,
         ended = false,
         failed = false;
+    const toiletFilter = $('#toilet-filter');
+    const filterLabel = toiletFilter.closest('.sheet-filter');
+    const filterMenu = $('#filter-menu');
+    const options = [...filterMenu.querySelectorAll('button')];
+    function closeFilter(restoreFocus = false) {
+        filterMenu.hidden = true;
+        toiletFilter.setAttribute('aria-expanded', 'false');
+        if (restoreFocus) toiletFilter.focus({ preventScroll: true });
+    }
+    function openFilter() {
+        closeActions();
+        filterMenu.hidden = false;
+        const rect = toiletFilter.getBoundingClientRect();
+        const bottom = viewport ? viewport.offsetTop + viewport.height : innerHeight;
+        filterMenu.classList.toggle('above', bottom - rect.bottom < filterMenu.offsetHeight + 12);
+        toiletFilter.setAttribute('aria-expanded', 'true');
+        filterMenu.querySelector('[aria-checked="true"]').focus({ preventScroll: true });
+    }
+    toiletFilter.onclick = () => filterMenu.hidden ? openFilter() : closeFilter(true);
+    for (const option of options) {
+        option.onclick = () => {
+            closeFilter(true);
+            if (!level) snap(1);
+            if (toiletFilter.value === option.value) return;
+            for (const item of options) item.setAttribute('aria-checked', String(item === option));
+            toiletFilter.value = option.value;
+            toiletFilter.querySelector('span').textContent = option.textContent;
+            toiletFilter.setAttribute('aria-label', '화장실 필터, ' + option.textContent);
+            reload();
+        };
+    }
+    filterLabel.onkeydown = (event) => {
+        const { key } = event;
+        if (key === 'Escape' && !filterMenu.hidden) {
+            event.preventDefault();
+            closeFilter(true);
+            return;
+        }
+        if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(key)) return;
+        event.preventDefault();
+        if (filterMenu.hidden) openFilter();
+        const index = options.indexOf(document.activeElement);
+        let next = index;
+        if (key === 'Home') next = 0;
+        else if (key === 'End') next = options.length - 1;
+        else if (event.target !== toiletFilter)
+            next = (index + (key === 'ArrowDown' ? 1 : -1) + options.length) % options.length;
+        options[next].focus({ preventScroll: true });
+    };
+    function dismissFilter(event) {
+        if (!filterMenu.hidden && !filterLabel.contains(event.target)) closeFilter();
+    }
+    document.addEventListener('pointerdown', dismissFilter, true);
+    document.addEventListener('focusin', dismissFilter);
+    window.addEventListener('resize', () => closeFilter());
     function reload(query = '') {
+        closeFilter();
         pending?.abort();
         clearSelection();
         closeActions();
@@ -816,6 +1065,7 @@
         rows.replaceChildren();
         feed.scrollTop = 0;
         keyword = query;
+        filterLabel.hidden = !!query;
         page = 0;
         ended = failed = false;
         $('#heading').textContent = query ? '검색 결과' : '저장한 화장실';
@@ -844,7 +1094,7 @@
                           start: page,
                           count,
                       }
-                    : { ...center, page, count },
+                    : { ...center, page, count, filter: toiletFilter.value },
                 controller.signal
             );
             if (controller.signal.aborted) return;
@@ -858,6 +1108,8 @@
                 ? ''
                 : keyword
                 ? '검색 결과가 없습니다.'
+                : toiletFilter.value !== 'ALL'
+                ? '조건에 맞는 화장실이 없습니다. 다른 필터를 선택해 보세요.'
                 : '저장한 화장실이 없습니다. 상단 돋보기로 장소를 검색해 보세요.';
         } catch (error) {
             if (controller.signal.aborted) return;
@@ -907,7 +1159,37 @@
                 `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`
             );
         }
-        actions.append(modify, remove);
+        if (data.editable) actions.append(modify, remove);
+        let renderReport, statusTimer, statusVersion = 0;
+        if (admin === 'false') {
+            const report = element('button', '');
+            report.className = 'report-action';
+            report.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><span></span>';
+            renderReport = (pending) => {
+                data.reportPending = report.disabled = pending;
+                report.querySelector('span').textContent = pending ? '신고 완료' : '신고';
+                report.querySelector('path').setAttribute('d', pending
+                    ? 'M4 12l5 5L20 6'
+                    : 'M5 21V4q4-2 7 0t8 0v10q-5 2-8 0t-7 0');
+            };
+            renderReport(!!data.reportPending);
+            report.onclick = () => submitReport(place, data, renderReport);
+            actions.append(report);
+        }
+        async function refreshPending(version) {
+            if (version !== statusVersion || opened !== toggle || !data.reportPending) return;
+            try {
+                const pending = await post('/rest/reports/pending', { toiletId: data.id });
+                if (version !== statusVersion) return;
+                renderReport(pending);
+            } catch {
+                // Keep the last known state until the next check.
+            }
+            if (version === statusVersion && data.reportPending)
+                statusTimer = setTimeout(() => refreshPending(version), 15000);
+        }
+        const offset = -(actions.childElementCount * 72 + 8);
+        if (offset !== -152) row.style.setProperty('--action-offset', offset + 'px');
         row.append(actions);
         row.classList.add('editable');
         function toggle(show) {
@@ -915,8 +1197,12 @@
             pick.setAttribute('aria-expanded', String(show));
             actions.inert = !show;
             content.style.removeProperty('--slide');
-            if (show) opened = toggle;
-            else if (opened === toggle) opened = null;
+            clearTimeout(statusTimer);
+            statusVersion++;
+            if (show) {
+                opened = toggle;
+                if (renderReport && data.reportPending) refreshPending(statusVersion);
+            } else if (opened === toggle) opened = null;
         }
         toggle(false);
         row.onkeydown = (e) => {
@@ -924,7 +1210,7 @@
                 e.preventDefault();
                 closeActions();
                 toggle(true);
-                modify.focus({ preventScroll: true });
+                actions.firstElementChild.focus({ preventScroll: true });
             } else if (opened === toggle && (e.key === 'Escape' || e.key === 'ArrowRight')) {
                 e.preventDefault();
                 toggle(false);
@@ -941,6 +1227,7 @@
             try {
                 await post('/rest/place/delete', { id: data.id });
                 await reload(keyword);
+                refreshCount();
                 notify('화장실 정보를 삭제했습니다.');
             } catch (error) {
                 notify(error.message);
@@ -953,7 +1240,7 @@
         content.onpointerdown = (e) => {
             if (e.button !== 0) return;
             blockClick = false;
-            start = { x: e.clientX, y: e.clientY, id: e.pointerId, offset: opened === toggle ? -152 : 0 };
+            start = { x: e.clientX, y: e.clientY, id: e.pointerId, offset: opened === toggle ? offset : 0 };
         };
         content.onpointermove = (e) => {
             if (!start || start.id !== e.pointerId) return;
@@ -969,13 +1256,13 @@
                 content.setPointerCapture(e.pointerId);
                 content.classList.add('sliding');
             }
-            start.value = Math.max(-152, Math.min(0, start.offset + dx));
+            start.value = Math.max(offset, Math.min(0, start.offset + dx));
             content.style.setProperty('--slide', start.value + 'px');
         };
         content.onpointerup = content.onpointercancel = (e) => {
             if (!start || e.pointerId !== start.id) return;
             content.classList.remove('sliding');
-            if (blockClick) toggle(e.type === 'pointercancel' ? start.offset < 0 : start.value < -60);
+            if (blockClick) toggle(e.type === 'pointercancel' ? start.offset < 0 : start.value < Math.max(-60, offset / 2));
             start = null;
         };
         content.addEventListener(
@@ -990,7 +1277,29 @@
             },
             true
         );
+        return renderReport;
     }
+    const floorInput = form.elements.floor;
+    const floorDown = $('#floor-down'), floorUp = $('#floor-up');
+    function syncFloor() {
+        floorDown.disabled = floorInput.valueAsNumber <= Number(floorInput.min);
+        floorUp.disabled = floorInput.valueAsNumber >= Number(floorInput.max);
+    }
+    function stepFloor(direction) {
+        if (direction > 0) floorInput.stepUp();
+        else floorInput.stepDown();
+        // The next floor below 1F is B1.
+        if (floorInput.valueAsNumber === 0) floorInput.value = direction;
+        syncFloor();
+    }
+    floorDown.onclick = () => stepFloor(-1);
+    floorUp.onclick = () => stepFloor(1);
+    floorInput.oninput = syncFloor;
+    floorInput.onkeydown = (event) => {
+        if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+        event.preventDefault();
+        stepFloor(event.key === 'ArrowUp' ? 1 : -1);
+    };
     function paintRating() {
         const value = Number(form.elements.score.value);
         const label = value ? value.toFixed(1) + '점' : '미평가';
@@ -999,35 +1308,76 @@
         form.elements.score.setAttribute('aria-valuetext', label);
     }
     form.elements.score.oninput = paintRating;
+    const passwordDrafts = new Map();
+    function needsKey(key) {
+        return form.querySelector('input[name="' + key + 'NeedKey"][value="true"]').checked;
+    }
     function sync() {
         $('#woman').hidden = $('#woman').disabled = form.elements.same.checked;
         for (const key of ['man', 'woman']) {
             const input = form.elements[key + 'PW'];
-            input.hidden = input.disabled = form.elements[key + 'NeedKey'].checked;
+            const locked = needsKey(key);
+            if (locked && !passwordDrafts.has(key)) {
+                passwordDrafts.set(key, input.value);
+                input.value = '';
+            } else if (!locked && passwordDrafts.has(key)) {
+                input.value = passwordDrafts.get(key);
+                passwordDrafts.delete(key);
+            }
+            input.placeholder = locked ? '열쇠 필요' : '비밀번호';
+            input.disabled = locked;
         }
     }
-    function edit(place, entry = null) {
+    function edit(place, entry = null, alert = null) {
+        reportId = alert?.id;
+        reviewToiletId = alert?.toiletId;
+        $('#report-note').hidden = !alert;
+        $('#report-note p').textContent = alert?.message || '';
+        $('#report-note time').textContent = alert ? reportTime(alert.createdAt, true) : '';
+        $('#dismiss-report').hidden = !alert;
+        form.classList.toggle('deleted-place', !!alert && !entry);
         current = place;
+        passwordDrafts.clear();
         form.reset();
         editing = entry?.id;
-        $('#title').textContent = editing ? '화장실 수정' : '화장실 추가';
-        $('#add .primary').textContent = editing ? '수정하기' : '저장하기';
+        $('#title').textContent = alert ? '신고 상세' : editing ? '화장실 수정' : '화장실 추가';
+        $('#add .primary').textContent = alert ? '수정 반영' : editing ? '수정하기' : '저장하기';
         if (entry) {
             for (const key of ['manPW', 'womanPW', 'memo', 'floor'])
                 form.elements[key].value = entry[key] ?? '';
-            for (const key of ['manNeedKey', 'womanNeedKey']) form.elements[key].checked = !!entry[key];
+            for (const name of ['manNeedKey', 'womanNeedKey']) {
+                form.querySelector('input[name="' + name + '"][value="' + !!entry[name] + '"]').checked = true;
+            }
+            form.elements.paperAvailable.checked = !!entry.paperAvailable;
             form.elements.score.value = entry.score || 0;
             form.elements.same.checked =
                 entry.manNeedKey === entry.womanNeedKey && entry.manPW === entry.womanPW;
         }
+        syncFloor();
         paintRating();
         sync();
         $('#place').textContent = place.title;
         $('#address').textContent = place.roadAddress;
         $('#add [role=alert]').textContent = '';
         editor.showModal();
-        editor.scrollTop = 0;
+        form.querySelector('.modal-body').scrollTop = 0;
     }
+    const dismissReport = $('#dismiss-report');
+    function setSaving(busy) {
+        dismissReport.disabled = $('#add .primary').disabled = $('#close').disabled = busy;
+    }
+    dismissReport.onclick = async () => {
+        if (!reportId || dismissReport.disabled) return;
+        setSaving(true);
+        try {
+            await post('/rest/reports/resolve', { id: reportId, toiletId: reviewToiletId });
+            finishReview();
+        } catch (error) {
+            $('#add [role=alert]').textContent = error.message;
+        } finally {
+            setSaving(false);
+        }
+    };
     form.onchange = sync;
     $('#close').onclick = () => editor.close();
     editor.oncancel = (e) => {
@@ -1036,7 +1386,7 @@
     form.onsubmit = async (e) => {
         e.preventDefault();
         const button = $('#add .primary');
-        if (button.disabled) return;
+        if (button.disabled || (reportId && !editing)) return;
         const { placeId, title, roadAddress, latitude, longitude } = current;
         const data = {
             place_id: placeId,
@@ -1047,24 +1397,26 @@
             floor: form.elements.floor.value || null,
             score: Number(form.elements.score.value) || null,
             memo: form.elements.memo.value,
+            paperAvailable: form.elements.paperAvailable.checked,
         };
         for (const key of ['man', 'woman']) {
             const source = form.elements.same.checked ? 'man' : key;
-            const locked = form.elements[source + 'NeedKey'].checked;
+            const locked = needsKey(source);
             data[key + 'NeedKey'] = locked;
             data[key + 'PW'] = locked ? '' : form.elements[source + 'PW'].value;
         }
-        button.disabled = $('#close').disabled = true;
+        setSaving(true);
         try {
             if (editing) {
                 const id = String(editing);
-                const saved = await post('/rest/place/update', { ...data, id });
+                const saved = await post('/rest/place/update', { ...data, id, reportId });
                 if (String(saved?.id) !== id)
                     throw Error('수정 결과를 확인하지 못했습니다. 목록을 다시 확인해 주세요.');
                 const render = savedRows.get(id);
-                if (render) render(saved);
+                if (render && (keyword || toiletFilter.value === 'ALL')) render(saved);
                 else await reload(keyword);
-                editor.close();
+                if (reportId) finishReview();
+                else editor.close();
                 if (
                     (saved.memo || '') !== data.memo ||
                     Number(saved.score) !== Number(data.score) ||
@@ -1076,7 +1428,7 @@
                     )
                 ) {
                     notify('저장된 값이 입력과 다릅니다. 수정 내용을 확인해 주세요.');
-                } else notify('화장실 정보를 수정했습니다.');
+                } else notify(reportId ? '수정하고 신고를 처리했습니다.' : '화장실 정보를 수정했습니다.');
                 return;
             }
             await post('/rest/place/add', data);
@@ -1089,7 +1441,7 @@
         } catch (error) {
             $('#add [role=alert]').textContent = error.message;
         } finally {
-            button.disabled = $('#close').disabled = false;
+            setSaving(false);
         }
     };
     window.addEventListener('resize', resize);
