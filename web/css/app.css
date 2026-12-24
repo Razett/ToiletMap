@@ -305,8 +305,14 @@ html.standalone,
 .standalone #feed {
     overscroll-behavior-y: none;
 }
-[data-theme='dark'] #map img[src*='.map.naver.net/styles/'],
-[data-theme='dark'] #map img[src*='map.pstatic.net/'] {
+/* Tile hosts can vary. Match standard map tiles by display size as well. */
+[data-theme='dark'] #map img:is(
+    [src*='map.naver.net/styles/'],
+    [src*='map.pstatic.net/'],
+    [width='256'][height='256'],
+    [style*='width: 256px'][style*='height: 256px'],
+    [style*='width:256px'][style*='height:256px']
+) {
     filter: invert(1) hue-rotate(180deg) contrast(0.76) brightness(1.28) saturate(0.68);
 }
 .login .theme {
