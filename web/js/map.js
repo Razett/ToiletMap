@@ -2,6 +2,7 @@
 'use strict';
 (() => {
     const sheet = $('#sheet'),
+        sheetShadow = $('.sheet-shadow'),
         feed = $('#feed'),
         rows = $('#rows'),
         handle = $('#handle');
@@ -39,7 +40,9 @@
         feed.style.height = '';
     }
     function paintSheet() {
-        sheet.style.transform = 'translate3d(0,' + y.toFixed(2) + 'px,0)';
+        const offset = y.toFixed(2) + 'px';
+        sheet.style.transform = 'translate3d(0,' + offset + ',0)';
+        if (desktop.matches) sheetShadow.style.marginTop = offset;
         const opacity = 0.4 * Math.max(0, Math.min(1, (stops[1] - y) / Math.max(1, stops[1])));
         if (opacity !== lastOpacity) {
             dim.style.opacity = opacity.toFixed(3);
