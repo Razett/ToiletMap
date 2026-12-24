@@ -2,6 +2,7 @@
 'use strict';
 (() => {
     const sheet = $('#sheet'),
+        sheetShadow = $('.sheet-shadow'),
         feed = $('#feed'),
         rows = $('#rows'),
         handle = $('#handle');
@@ -39,7 +40,9 @@
         feed.style.height = '';
     }
     function paintSheet() {
-        sheet.style.transform = 'translate3d(0,' + y.toFixed(2) + 'px,0)';
+        const offset = y.toFixed(2) + 'px';
+        sheet.style.transform = 'translate3d(0,' + offset + ',0)';
+        if (desktop.matches) sheetShadow.style.marginTop = offset;
         const opacity = 0.4 * Math.max(0, Math.min(1, (stops[1] - y) / Math.max(1, stops[1])));
         if (opacity !== lastOpacity) {
             dim.style.opacity = opacity.toFixed(3);
@@ -499,7 +502,9 @@
     const field = $('#query'),
         nav = $('.u027'),
         popup = $('.u027-pop'),
+        popupScroll = $('.u027-scroll'),
         list = $('#suggestions'),
+        emptySearch = $('.search-empty'),
         recent = $('.u027-recent');
     let terms = [],
         active = -1;
@@ -524,32 +529,97 @@
         });
         viewport.addEventListener('scroll', fitDialogs);
     }
-    if (viewport && (navigator.standalone || matchMedia('(display-mode: standalone)').matches)) {
-        // On iOS the keyboard can shrink the visual viewport without changing dvh.
-        const fitSuggestions = () => {
-            if (isSearchOpen())
-                popup.style.setProperty('--visible-bottom', viewport.offsetTop + viewport.height + 'px');
-        };
-        viewport.addEventListener('resize', fitSuggestions);
-        viewport.addEventListener('scroll', fitSuggestions);
-        field.addEventListener('focus', fitSuggestions);
+    // Keep the map's projection stable while the keyboard resizes or pans the viewport.
+    const searchLayer = nav.closest('.page-layer');
+    const mapFrame = $('.u336-map');
+    let searchSize, searchReset;
+    function setSearchKeyboard(visible) {
+        if (visible === searchLayer.classList.contains('search-keyboard')) return;
+        searchLayer.classList.toggle('search-keyboard', visible);
+        sheet.inert = visible;
+        if (!visible) fitSheet();
     }
+    function resetSearchViewport() {
+        clearTimeout(searchReset);
+        searchSize = null;
+        mapFrame.style.removeProperty('min-height');
+        searchLayer.style.removeProperty('translate');
+        popup.style.removeProperty('--search-height');
+        setSearchKeyboard(false);
+    }
+    function alignSearch() {
+        if (!searchSize) return;
+        const { width, height } = searchSize;
+        const visibleHeight = viewport?.height ?? innerHeight;
+        if (searchLayer.clientWidth !== width || $('dialog[open]') ||
+            (document.activeElement !== field && searchLayer.clientHeight >= height &&
+                visibleHeight >= innerHeight - 1 && !viewport?.offsetTop)) {
+            return resetSearchViewport();
+        }
+        // Only compensate keyboard panning, never pinch zoom.
+        const offset = viewport?.scale === 1 ? viewport.offsetTop : 0;
+        searchLayer.style.translate = offset ? '0 ' + offset + 'px' : '';
+        if (viewport && viewport.scale !== 1) return;
+        popup.style.setProperty('--search-height', visibleHeight + 'px');
+        // Compare against the pre-focus viewport, excluding any browser chrome.
+        setSearchKeyboard(searchSize.visibleHeight - visibleHeight > 100);
+    }
+    function prepareSearch() {
+        clearTimeout(searchReset);
+        if (!navigator.maxTouchPoints || searchSize || (viewport && viewport.scale !== 1)) return;
+        searchSize = {
+            width: searchLayer.clientWidth,
+            height: searchLayer.clientHeight,
+            visibleHeight: viewport?.height ?? innerHeight,
+        };
+        mapFrame.style.minHeight = searchSize.height + 'px';
+    }
+    field.addEventListener('focus', () => {
+        prepareSearch();
+        alignSearch();
+    });
+    field.addEventListener('blur', () => {
+        if (!searchSize) return;
+        // Browser chrome can leave the viewport a different height after dismissal.
+        searchReset = setTimeout(resetSearchViewport, 600);
+        requestAnimationFrame(alignSearch);
+    });
+    window.addEventListener('resize', alignSearch);
+    viewport?.addEventListener('resize', alignSearch);
+    viewport?.addEventListener('scroll', alignSearch);
     function remember(term) {
         if (term) terms = [term, ...terms.filter((t) => t !== term)].slice(0, 3);
     }
     function fitSheet() {
-        if (!stops) return;
+        if (!stops || searchLayer.classList.contains('search-keyboard')) return;
         const inset = desktop.matches ? 132 : 74;
         const needsSpace = nav.classList.contains('suggest');
-        const gap = needsSpace ? 72 + popup.offsetHeight + 12 - inset : 0;
+        const gap = needsSpace ? 72 + popupScroll.offsetHeight + 12 - inset : 0;
         const overlap = needsSpace ? gap + 56 : 0;
         const offset = Math.max(gap, Math.min(stops[0], Math.max(stops[level], overlap)));
         moveSheet(offset);
         $('#locate').hidden = (!desktop.matches && level === 2) || overlap > offset;
     }
-    if (window.ResizeObserver) new ResizeObserver(fitSheet).observe(popup);
-    function showPopup(show) {
+    // Measure the capped scroll area, not the animated outer panel.
+    if (window.ResizeObserver) new ResizeObserver(fitSheet).observe(popupScroll);
+    let popupResize;
+    function resizePopup(from, to) {
+        popupResize?.cancel();
+        popupResize = null;
+        if (from === to || reduced.matches || !popup.animate) return;
+        popupResize = popup.animate(
+            [{ height: from + 'px' }, { height: to + 'px' }],
+            { duration: 240, easing: 'cubic-bezier(0.22, 0.8, 0.26, 1)' }
+        );
+    }
+    function showPopup(show, from = popup.offsetHeight) {
+        const wasOpen = nav.classList.contains('suggest');
+        // Keep the inner list stable as the panel folds and the keyboard retracts.
+        if (show) popup.style.removeProperty('max-height');
+        else if (wasOpen) popup.style.maxHeight = popupScroll.offsetHeight + 'px';
+        popup.removeAttribute('aria-busy');
         nav.classList.toggle('suggest', show);
+        if (show || wasOpen) resizePopup(from, show ? popupScroll.offsetHeight : 0);
         popup.inert = !show;
         fitSheet();
         field.setAttribute('aria-expanded', String(show && list.childElementCount > 0));
@@ -560,16 +630,36 @@
         const term = field.value.trim();
         $('#cancel').setAttribute('aria-label', term ? '검색어 지우기' : '검색 닫기');
         if (!isSearchOpen() || document.activeElement !== field) return showPopup(false);
+        // Keep the last height across the debounce and request, but disable stale choices.
+        if (term && term !== keyword && nav.classList.contains('suggest')) {
+            popup.inert = true;
+            popup.setAttribute('aria-busy', 'true');
+            field.setAttribute('aria-expanded', 'false');
+            field.removeAttribute('aria-activedescendant');
+            active = -1;
+            return;
+        }
+        const from = popup.offsetHeight;
         recent.replaceChildren();
         recent.hidden = !!term || !terms.length;
         if (!recent.hidden) {
             recent.append(element('span', '최근 검색'));
             for (const text of terms) {
-                const chip = element('button', text);
-                chip.onclick = () => {
+                const chip = element('div', '', 'recent-chip');
+                const select = element('button', text);
+                const remove = element('button', '', 'recent-remove');
+                select.type = remove.type = 'button';
+                select.onclick = () => {
                     field.value = text;
                     searchPlaces(true);
                 };
+                remove.setAttribute('aria-label', text + ' 검색 기록 삭제');
+                remove.onclick = () => {
+                    terms = terms.filter((term) => term !== text);
+                    if (document.activeElement === field) renderSuggestions();
+                    else field.focus({ preventScroll: true });
+                };
+                chip.append(select, remove);
                 recent.append(chip);
             }
         }
@@ -597,7 +687,10 @@
             }
         }
         $('.u027-caption').textContent = list.childElementCount ? (term ? '검색 결과' : '주변 장소') : '';
-        showPopup(!recent.hidden || !!list.childElementCount);
+        const empty = term !== '' && term === keyword && ended && !pending && !failed && !rows.childElementCount;
+        emptySearch.hidden = !empty;
+        const show = empty || !recent.hidden || !!list.childElementCount;
+        showPopup(show, from);
     }
     popup.onmousedown = (e) => e.preventDefault();
     nav.onfocusout = (e) => {
@@ -605,6 +698,7 @@
     };
     field.onfocus = renderSuggestions;
     function toggleSearch(open) {
+        if (open) prepareSearch();
         nav.classList.toggle('open', open);
         $('.u027-nav').inert = open;
         field.inert = $('#cancel').inert = !open;
@@ -613,29 +707,41 @@
         else showPopup(false);
     }
     function closeSearch() {
+        submittedTerm = undefined;
         clearTimeout(searchTimer);
         field.value = '';
         toggleSearch(false);
         reload();
     }
-    let searchTimer;
+    let searchTimer, submittedTerm;
+    function finishSearch() {
+        if (submittedTerm === keyword && field.value.trim() === keyword && rows.childElementCount) {
+            field.blur();
+            showPopup(false);
+        } else {
+            renderSuggestions();
+        }
+        submittedTerm = undefined;
+    }
     function searchPlaces(submit) {
         clearTimeout(searchTimer);
         const term = field.value.trim();
         if (!term) {
             if (keyword) reload();
-            if (submit) field.focus();
+            if (submit) field.focus({ preventScroll: true });
             return;
         }
         moved = true;
         if (submit) {
             remember(term);
-            field.blur();
-            showPopup(false);
+            submittedTerm = term;
+            if (document.activeElement !== field) field.focus({ preventScroll: true });
         }
         if (term !== keyword || failed || (!pending && !rows.childElementCount && !ended)) {
             useMapCenter();
             reload(term);
+        } else if (submit && !pending) {
+            finishSearch();
         }
         snap(1);
     }
@@ -645,6 +751,7 @@
         searchTimer = setTimeout(() => searchPlaces(false), 380);
     }
     field.oninput = (event) => {
+        submittedTerm = undefined;
         clearTimeout(searchTimer);
 
         renderSuggestions();
@@ -1136,7 +1243,7 @@
         } finally {
             if (pending === controller) {
                 pending = null;
-                renderSuggestions();
+                finishSearch();
                 feed.setAttribute('aria-busy', 'false');
                 $('#skeleton').hidden = true;
                 $('#more').hidden = ended;
@@ -1210,11 +1317,34 @@
         if (offset !== -152) row.style.setProperty('--action-offset', offset + 'px');
         row.append(actions);
         row.classList.add('editable');
-        function toggle(show) {
+        let actionRevealTimer, actionRevealEnd;
+        function clearActionReveal() {
+            clearTimeout(actionRevealTimer);
+            if (actionRevealEnd) content.removeEventListener('transitionend', actionRevealEnd);
+            actionRevealEnd = null;
+        }
+        function toggle(show, deferActions = false, keepActionsExpanded = false) {
+            clearActionReveal();
+            row.classList.toggle('actions-pending', deferActions);
+            row.classList.toggle('actions-closing', deferActions && !show);
+            row.classList.toggle('actions-static', deferActions && keepActionsExpanded);
             row.classList.toggle('revealed', show);
             pick.setAttribute('aria-expanded', String(show));
-            actions.inert = !show;
+            actions.inert = !show || deferActions;
             content.style.removeProperty('--slide');
+            if (deferActions) {
+                actionRevealEnd = (event) => {
+                    if (event && (event.target !== content || event.propertyName !== 'transform')) return;
+                    clearActionReveal();
+                    row.classList.remove('actions-pending');
+                    row.classList.remove('actions-closing');
+                    row.classList.remove('actions-static');
+                    actions.inert = !row.classList.contains('revealed');
+                };
+                content.addEventListener('transitionend', actionRevealEnd);
+                const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+                actionRevealTimer = setTimeout(actionRevealEnd, reducedMotion ? 0 : 260);
+            }
             clearTimeout(statusTimer);
             statusVersion++;
             if (show) {
@@ -1273,14 +1403,20 @@
                 blockClick = true;
                 content.setPointerCapture(e.pointerId);
                 content.classList.add('sliding');
+                row.classList.toggle('actions-static', start.offset < 0);
+                actions.inert = true;
             }
+            row.classList.toggle('actions-closing', start.offset < 0 && dx > 0);
             start.value = Math.max(offset, Math.min(0, start.offset + dx));
             content.style.setProperty('--slide', start.value + 'px');
         };
         content.onpointerup = content.onpointercancel = (e) => {
             if (!start || e.pointerId !== start.id) return;
             content.classList.remove('sliding');
-            if (blockClick) toggle(e.type === 'pointercancel' ? start.offset < 0 : start.value < Math.max(-60, offset / 2));
+            if (blockClick) {
+                const show = e.type === 'pointercancel' ? start.offset < 0 : start.value < Math.max(-60, offset / 2);
+                toggle(show, true, start.offset < 0);
+            }
             start = null;
         };
         content.addEventListener(
@@ -1396,6 +1532,79 @@
             setSaving(false);
         }
     };
+    // Keep native tap and keyboard behavior. Only a horizontal drag commits on release.
+    function enableControlDrag(track) {
+        const inputs = track.querySelectorAll('input');
+        const segmented = inputs.length === 2;
+        let pull, releaseTimer, suppressClick = false;
+        function engage() {
+            clearTimeout(releaseTimer);
+            track.classList.add('engaged');
+        }
+        function settleControl() {
+            engage();
+            const duration = document.documentElement.hasAttribute('data-glass') ? 320 : 190;
+            releaseTimer = setTimeout(() => track.classList.remove('engaged'), duration);
+        }
+        // Also animate keyboard activation and taps on the enclosing label.
+        track.addEventListener('change', settleControl);
+        function clearPull() {
+            pull = null;
+            track.classList.remove('dragging');
+            track.style.removeProperty('--drag-x');
+        }
+        track.addEventListener('pointerdown', (event) => {
+            if (!event.isPrimary || event.button !== 0 || pull) return;
+            suppressClick = false;
+            if (inputs[0].matches(':disabled')) return;
+            engage();
+            const travel = segmented ? inputs[0].offsetWidth : parseFloat(getComputedStyle(track).getPropertyValue('--travel'));
+            const right = inputs[inputs.length - 1].checked;
+            pull = {
+                id: event.pointerId, x: event.clientX, y: event.clientY, travel,
+                start: right ? travel : 0, dragging: false,
+                gain: !segmented && event.pointerType === 'touch' ? 1.5 : 1,
+            };
+            // Capture on the original target so taps still reach the radio or its label.
+            event.target.setPointerCapture(event.pointerId);
+        });
+        track.addEventListener('pointermove', (event) => {
+            if (event.pointerId !== pull?.id) return;
+            const delta = event.clientX - pull.x;
+            if (!pull.dragging) {
+                if (Math.abs(delta) < (segmented ? 4 : 5) || Math.abs(delta) < Math.abs(event.clientY - pull.y)) return;
+                pull.dragging = true;
+                track.classList.add('dragging');
+            }
+            const x = Math.max(0, Math.min(pull.travel, pull.start + delta * pull.gain));
+            track.style.setProperty('--drag-x', x + 'px');
+        });
+        track.addEventListener('pointerup', (event) => {
+            if (event.pointerId !== pull?.id) return;
+            const { dragging, start, x, travel, gain } = pull;
+            clearPull();
+            settleControl();
+            if (!dragging) return;
+            const right = start + (event.clientX - x) * gain >= travel / 2;
+            const target = inputs[segmented && right ? 1 : 0];
+            if (segmented ? !target.checked : target.checked !== right) target.click();
+            suppressClick = true;
+        });
+        track.addEventListener('click', (event) => {
+            if (suppressClick && event.detail > 0) {
+                event.preventDefault();
+                suppressClick = false;
+            }
+        });
+        function cancel(event) {
+            if (event.pointerId !== pull?.id) return;
+            clearPull();
+            track.classList.remove('engaged');
+        }
+        track.addEventListener('pointercancel', cancel);
+        track.addEventListener('lostpointercapture', cancel);
+    }
+    form.querySelectorAll('.switch-track, .access-segments').forEach(enableControlDrag);
     form.onchange = sync;
     $('#close').onclick = () => editor.close();
     editor.oncancel = (e) => {

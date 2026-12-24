@@ -25,12 +25,15 @@
       <button id="find" type="submit" aria-controls="query" aria-expanded="false" aria-label="장소 검색"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
       <input id="query" type="search" enterkeyhint="search" autocomplete="off" aria-label="장소명" placeholder="추가할 장소 검색" maxlength="100"
              role="combobox" aria-controls="suggestions" aria-autocomplete="list" aria-expanded="false" inert>
-      <button type="button" id="cancel" aria-label="검색 닫기" inert><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
     </form>
+    <button type="button" id="cancel" aria-label="검색 닫기" inert><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
     <div class="u027-pop" inert>
-      <div class="u027-recent" hidden></div>
-      <div class="u027-caption"></div>
-      <ul id="suggestions" role="listbox" aria-label="추천 장소"></ul>
+      <div class="u027-scroll">
+        <div class="u027-recent" hidden></div>
+        <div class="u027-caption"></div>
+        <div class="search-empty" role="status" hidden>검색 결과가 없습니다.</div>
+        <ul id="suggestions" role="listbox" aria-label="추천 장소"></ul>
+      </div>
     </div>
   </nav>
   <!-- Lucian UX/UI Prompt 336 · MIT © 2026 Seokwoooo -->
@@ -41,6 +44,7 @@
       <path d="M17.5 7.5v3M6.8 14h.6m3 0h.6"/>
     </svg>
   </template>
+  <div class="sheet-shadow" aria-hidden="true"></div>
   <div class="sheet-frame">
   <section id="sheet" aria-labelledby="heading">
     <button id="locate" aria-label="현재 위치"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg></button>
@@ -127,7 +131,7 @@
           <div class="editor-heading">
             <h3 id="woman-title">여자 화장실</h3>
             <label class="switch-row">남자와 동일
-              <input type="checkbox" role="switch" name="same" aria-label="여자 화장실도 남자 화장실과 동일" aria-controls="woman">
+              <span class="switch-track"><input type="checkbox" role="switch" name="same" aria-label="여자 화장실도 남자 화장실과 동일" aria-controls="woman"></span>
             </label>
           </div>
           <fieldset class="access-fields" id="woman" aria-labelledby="woman-title">
@@ -174,7 +178,7 @@
               </div>
             </div>
             <label class="switch-row" id="paper-label">휴지 비치
-              <input type="checkbox" name="paperAvailable" role="switch">
+              <span class="switch-track"><input type="checkbox" name="paperAvailable" role="switch"></span>
             </label>
             <label class="memo-field">메모<textarea name="memo" maxlength="512" rows="2" placeholder="출입 방법이나 위치를 남겨 주세요"></textarea></label>
           </div>
