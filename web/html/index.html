@@ -31,6 +31,7 @@
       <div class="u027-scroll">
         <div class="u027-recent" hidden></div>
         <div class="u027-caption"></div>
+        <div class="search-empty" role="status" hidden>검색 결과가 없습니다.</div>
         <ul id="suggestions" role="listbox" aria-label="추천 장소"></ul>
       </div>
     </div>
@@ -130,7 +131,7 @@
           <div class="editor-heading">
             <h3 id="woman-title">여자 화장실</h3>
             <label class="switch-row">남자와 동일
-              <input type="checkbox" role="switch" name="same" aria-label="여자 화장실도 남자 화장실과 동일" aria-controls="woman">
+              <span class="switch-track"><input type="checkbox" role="switch" name="same" aria-label="여자 화장실도 남자 화장실과 동일" aria-controls="woman"></span>
             </label>
           </div>
           <fieldset class="access-fields" id="woman" aria-labelledby="woman-title">
@@ -177,7 +178,7 @@
               </div>
             </div>
             <label class="switch-row" id="paper-label">휴지 비치
-              <input type="checkbox" name="paperAvailable" role="switch">
+              <span class="switch-track"><input type="checkbox" name="paperAvailable" role="switch"></span>
             </label>
             <label class="memo-field">메모<textarea name="memo" maxlength="512" rows="2" placeholder="출입 방법이나 위치를 남겨 주세요"></textarea></label>
           </div>

@@ -23,7 +23,8 @@
     --glass-tint: #ffffff52;
     --search-tint: rgb(255 255 255 / 50%);
     --results-tint: rgb(255 255 255 / 60%);
-    --search-chip: rgb(255 255 255 / 50%);
+    --search-chip: rgb(0 0 0 / 7%);
+    --chip-edge: rgb(0 0 0 / 10%);
     --locate-tint: rgb(255 255 255 / 45%);
     --glass-top: #ffffffad;
     --glass-bottom: #ffffff85;
@@ -50,7 +51,8 @@
     --glass-tint: #191b205c;
     --search-tint: rgb(25 27 32 / 54%);
     --results-tint: rgb(25 27 32 / 66%);
-    --search-chip: rgb(255 255 255 / 10%);
+    --search-chip: rgb(255 255 255 / 15%);
+    --chip-edge: rgb(255 255 255 / 13%);
     --locate-tint: rgb(25 27 32 / 50%);
     --glass-top: #e2efff24;
     --glass-bottom: #e2efff1f;
@@ -622,6 +624,12 @@ header {
     height: var(--header-size);
     border-radius: 20px;
 }
+[data-glass] .u027 {
+    border-radius: calc(var(--header-size) / 2);
+}
+[data-glass] .u027 :is(.u027-nav button, #search, #find) {
+    border-radius: 22px;
+}
 /* Keep the header glass independent of the results panel's backdrop. */
 .u027::before {
     content: '';
@@ -797,16 +805,41 @@ header {
     width: 44px;
     height: 44px;
 }
-.u027-nav button:active,
-.u027 #find:active,
 #toilet-filter:active,
 dialog > header button:enabled:active {
     background-color: var(--wash);
     transition-duration: 0.08s, 0s;
 }
-.u027 #cancel:active::before {
-    background-color: var(--line);
+.u027-nav button {
+    position: relative;
+}
+/* Keep the tap target and the search transition fixed while the icon compresses. */
+.u027-nav button:active,
+.u027 #find:active,
+#locate:active {
+    transform: none;
+}
+:is(.u027-nav button, .u027 #find, .u027 #cancel, #locate)::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: var(--ink);
+    opacity: 0;
+    transition: opacity 0.18s ease-out;
+}
+:is(.u027-nav button, .u027 #find, .u027 #cancel, #locate) svg {
+    position: relative;
+    transition: transform 0.18s var(--ease);
+}
+:is(.u027-nav button, .u027 #find, .u027 #cancel, #locate):enabled:active::before {
+    opacity: 0.18;
     transition-duration: 0s;
+}
+:is(.u027-nav button, .u027 #find, .u027 #cancel, #locate):enabled:active svg {
+    transform: scale(0.89);
+    transition-duration: 0.07s;
 }
 .u027 #find:focus-visible,
 .u027 #cancel:focus-visible {
@@ -862,17 +895,6 @@ dialog > header button:enabled:active {
     opacity: 1;
     transform: none;
 }
-.u027 #cancel::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    opacity: 0.35;
-    transition: background-color 0.14s;
-}
-.u027 #cancel svg {
-    position: relative;
-}
 #close svg {
     width: 19px;
     height: 19px;
@@ -881,17 +903,21 @@ dialog > header button:enabled:active {
 .u027-pop {
     position: absolute;
     inset: 72px 0 auto;
-    max-height: min(50dvh, 440px, calc(100dvh - var(--top) - var(--bottom) - 188px));
+    overflow: hidden;
+    max-height: min(50dvh, 440px, calc(100dvh - var(--top) - var(--bottom) - 188px),
+        calc(var(--search-height, 100dvh) - var(--top) - 84px));
     border-radius: 20px;
-    transform-origin: 90% 0;
     opacity: 0;
-    transform: translateY(-10px) scale(0.96);
+    height: 0;
     pointer-events: none;
     visibility: hidden;
-    transition: opacity 0.25s var(--ease), transform 0.32s var(--spring),
-                background-color 0.3s ease-in-out, visibility 0s 0.32s;
+    transition: opacity 0.12s ease-in 0.12s, background-color 0.3s ease-in-out, visibility 0s 0.24s;
+}
+.u027-pop[aria-busy="true"] .u027-scroll {
+    opacity: 0.45;
 }
 .u027-scroll {
+    transition: opacity 0.15s var(--ease);
     max-height: inherit;
     padding: 14px 10px 10px;
     overflow: auto;
@@ -900,10 +926,6 @@ dialog > header button:enabled:active {
 }
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
     @media not all and (prefers-reduced-transparency: reduce) {
-        :where([data-glass]) .u027-pop .u027-recent button {
-            background: var(--search-chip);
-            box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent);
-        }
         :where([data-glass]) .u027-pop :is(.u027-caption, .u027-recent > span, li small) {
             color: color-mix(in srgb, var(--ink) 65%, var(--dim));
         }
@@ -911,14 +933,18 @@ dialog > header button:enabled:active {
 }
 .standalone .u027-pop {
     max-height: min(68dvh, 580px, calc(100dvh - var(--top) - var(--bottom) - 96px),
-        calc(var(--visible-bottom, 100dvh) - var(--top) - 84px));
+        calc(var(--search-height, 100dvh) - var(--top) - 84px));
+}
+/* 72px to the panel top and a 12px gap above the keyboard toolbar. */
+.search-keyboard .u027-pop {
+    max-height: max(0px, calc(var(--search-height) - var(--top) - 84px));
 }
 .u027.suggest .u027-pop {
+    height: auto;
     opacity: 1;
-    transform: none;
     visibility: visible;
     pointer-events: auto;
-    transition: opacity 0.3s var(--ease) 0.1s, transform 0.4s var(--spring) 0.1s,
+    transition: opacity 0.16s var(--ease),
                 background-color 0.45s ease-in-out 0.1s;
 }
 .u027-caption,
@@ -929,19 +955,64 @@ dialog > header button:enabled:active {
     font-weight: 700;
     color: var(--dim);
 }
-.u027-recent {
-    margin-bottom: 10px;
+.u027-caption:empty {
+    display: none;
 }
-.u027-recent button {
-    background: var(--wash);
+.search-empty {
+    padding: 18px 8px 22px;
+    text-align: center;
+    font-size: 15px;
+    font-weight: 700;
+}
+.u027-recent {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 4px 14px;
+}
+.u027-recent > span {
+    flex-basis: 100%;
+    margin: 0 4px;
+}
+.recent-chip {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
     border-radius: 22px;
-    margin: 2px;
-    padding: 0 12px;
+    background: var(--search-chip);
+    box-shadow: inset 0 0 0 1px var(--chip-edge);
+}
+.recent-chip button {
+    border-radius: 22px;
     font-size: 14px;
-    max-width: 95%;
+}
+.recent-chip button:first-child {
+    padding: 0 2px 0 15px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+.recent-chip .recent-remove {
+    position: relative;
+    flex: 0 0 36px;
+    min-width: 36px;
+    color: inherit;
+}
+.recent-remove::before,
+.recent-remove::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 12px;
+    height: 1.5px;
+    border-radius: 1px;
+    background: currentColor;
+    opacity: 0.65;
+    transform: rotate(45deg);
+}
+.recent-remove::after {
+    transform: rotate(-45deg);
 }
 .u027 ul {
     list-style: none;
@@ -967,6 +1038,20 @@ dialog > header button:enabled:active {
     background: none;
     color: var(--blue);
     font-weight: 700;
+}
+/* Keep the sheet's drag transform and snap position intact during search. */
+.u336 #sheet,
+.u336 .sheet-shadow {
+    transition: opacity 0.2s ease, translate 0.28s cubic-bezier(0.22, 0.8, 0.26, 1);
+}
+.u336.search-keyboard #sheet,
+.u336.search-keyboard .sheet-shadow {
+    opacity: 0;
+    translate: 0 48px;
+    pointer-events: none;
+}
+.u336.search-keyboard .u336-dim {
+    visibility: hidden;
 }
 .sheet-shadow {
     display: none;
@@ -1231,17 +1316,45 @@ header h2 {
     color: #315ca9;
     background: #eaf1ff;
 }
-.u336 :is(.revealed, .row:has(.sliding)) .row-actions button {
+.u336 .revealed .row-actions button {
     opacity: 1;
     transform: scale(1);
     transition: transform 0.28s cubic-bezier(0.2, 0.85, 0.32, 1.22), opacity 0.16s;
 }
-.u336 :is(.revealed, .row:has(.sliding)) .row-actions button:first-child {
+.u336 .row:has(.sliding) .row-actions button {
+    opacity: 1;
+    transform: scale(0.85);
+    transition: none;
+}
+.u336 .row.actions-pending:not(.revealed) .row-actions {
+    visibility: visible;
+    transition: none;
+}
+.u336 .row:not(.revealed):not(:has(.sliding)):not(.actions-pending) .row-actions {
+    visibility: hidden;
+    transition: none;
+}
+.u336 .row.actions-pending .row-actions button {
+    opacity: 1;
+    transform: scale(0.85);
+    transition: none;
+}
+.u336 .row.actions-closing .row-actions button {
+    opacity: 1;
+    transform: scale(1);
+    transition: none;
+}
+.u336 .row.actions-static .row-actions button {
+    opacity: 1;
+    transform: scale(1);
+    transition: none;
+}
+.u336 .revealed .row-actions button:first-child {
     transition-delay: 0.045s;
 }
-.u336 .revealed .row-actions button:active {
-    transform: scale(0.94);
-    transition: transform 0.1s;
+.u336 .row-actions button:active {
+    transform: scale(1);
+    transition: background-color 0.14s;
 }
 .u336 .row-actions svg {
     margin: 0;
@@ -1674,11 +1787,12 @@ fieldset {
     height: var(--tile);
     border-radius: 10px;
     background: var(--paper);
+    transform: scale(var(--tile-scale, 1));
     box-shadow: 0 1px 2px #1017291a;
     transition: transform 220ms cubic-bezier(.22, 1, .36, 1);
 }
 .access-segments:has(input[value="true"]:checked)::before {
-    transform: translateX(100%);
+    transform: translateX(100%) scale(var(--tile-scale, 1));
 }
 .access-segments label {
     position: relative;
@@ -1718,7 +1832,19 @@ fieldset {
 .switch-row {
     cursor: pointer;
 }
-#add #paper-label input {
+.switch-track {
+    --thumb-size: 24px;
+    --travel: 20px;
+    --position: 0px;
+    --thumb-scale: 1;
+    --slide: 220ms cubic-bezier(.22, 1, .36, 1);
+    position: relative;
+    display: grid;
+    flex: none;
+    padding: 7px 5px;
+    cursor: pointer;
+}
+#add #paper-label .switch-track {
     margin-left: auto;
 }
 .floor-field,
@@ -1852,26 +1978,120 @@ fieldset {
     transform: translateY(-1px) rotate(-45deg);
 }
 #add input[role='switch'] {
-    width: 44px;
-    height: 26px;
+    width: calc(var(--thumb-size) + var(--travel) + 6px);
+    height: calc(var(--thumb-size) + 6px);
     border: 0;
     border-radius: 16px;
     background: var(--track);
-    justify-items: start;
 }
-#add input[role='switch']::before {
+/* Reflect light on the moving controls without tinting the switch tracks. */
+@media not all and (prefers-reduced-transparency: reduce) {
+    [data-glass] #add .access-segments::before {
+        background:
+            radial-gradient(ellipse 80% 55% at 12% 0%, var(--glass-top), transparent),
+            radial-gradient(ellipse 70% 48% at 96% 100%, var(--glass-bottom), transparent),
+            color-mix(in srgb, var(--paper) 84%, transparent);
+        box-shadow: inset 0 1px 0 var(--glass-top), inset 0 -1px 1px #10172912,
+                    0 1px 3px #10172926, 0 3px 7px #10172912;
+        transition: transform 260ms cubic-bezier(.22, 1, .36, 1);
+    }
+}
+#add :is(.access-segments, .switch-track) {
+    touch-action: pan-y pinch-zoom;
+    user-select: none;
+    -webkit-user-select: none;
+}
+/* The 60 × 44 hit area includes the space around the visible 50 × 30 track. */
+#add .switch-track::after {
     content: '';
-    margin-left: 3px;
-    width: 20px;
-    height: 20px;
+    position: absolute;
+    inset: 10px auto auto 8px;
+    width: var(--thumb-size);
+    height: var(--thumb-size);
     border-radius: 50%;
     background: var(--thumb);
     box-shadow: 0 1px 3px #0003;
-    transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.18s;
+    transform: translateX(var(--position)) scale(var(--thumb-scale));
+    transition: transform var(--slide), background-color 150ms, box-shadow 150ms;
 }
-#add input[role='switch']:checked::before {
-    transform: translateX(18px);
+#add .switch-track:has(:checked) {
+    --position: var(--travel);
+}
+#add .switch-track:has(:checked)::after {
     background: var(--check);
+}
+#add .switch-track.dragging {
+    --position: var(--drag-x);
+    --split: calc(15px + var(--drag-x));
+}
+#add .switch-track.dragging input,
+#add .switch-track.dragging::before {
+    background: linear-gradient(to right, var(--checked) calc(var(--split) - 3px), var(--track) calc(var(--split) + 3px));
+}
+#add .switch-track::after,
+#add .access-segments::before {
+    pointer-events: none;
+}
+#add .switch-track.dragging::after {
+    transition: none;
+}
+#add .access-segments.dragging::before {
+    transform: translateX(var(--drag-x)) scale(var(--tile-scale, 1));
+    transition: none;
+}
+/* Reveal the track immediately on press. Only fade the solid fill back on release. */
+@media not all and (prefers-reduced-transparency: reduce) {
+    /* Filter a second track, then clip its output to the moving thumb.
+       The solid surround stops the sharp track underneath bleeding through. */
+    [data-glass] #add .switch-track::before {
+        content: '';
+        position: absolute;
+        inset: 7px 5px;
+        z-index: 1;
+        pointer-events: none;
+        visibility: hidden;
+        border-radius: 16px;
+        background-color: var(--track);
+        box-shadow: 0 0 0 16px var(--paper);
+        filter: blur(4px) saturate(130%);
+        clip-path: circle(calc(var(--thumb-size) * var(--thumb-scale) / 2) at calc(15px + var(--position)) 50%);
+        transition: clip-path var(--slide), background-color 160ms;
+    }
+    [data-glass] #add .switch-track:has(:checked)::before {
+        background-color: var(--checked);
+    }
+    [data-glass] #add .switch-track.engaged::before {
+        visibility: visible;
+    }
+    [data-glass] #add .switch-track.engaged::after {
+        transition: transform var(--slide), box-shadow 100ms;
+    }
+    [data-glass] #add .switch-track.dragging::before,
+    [data-glass] #add .switch-track.engaged.dragging::after {
+        transition: none;
+    }
+    [data-glass] #add .access-segments.engaged::before {
+        -webkit-backdrop-filter: blur(2.4px) saturate(165%);
+        backdrop-filter: blur(2.4px) saturate(165%);
+    }
+    [data-glass] #add .switch-track.engaged::after,
+    [data-glass] #add .access-segments.engaged::before {
+        z-index: 1;
+        background-color: transparent;
+        background-image:
+            radial-gradient(ellipse 70% 38% at 22% 0%, #ffffffb8, transparent),
+            linear-gradient(145deg, #ffffff21, transparent 42% 68%, #ffffff42);
+        box-shadow: inset 0 1px 1px #ffffffe0, inset 0 0 0 1px #ffffff70,
+                    inset 0 -2px 4px #10172924, 0 2px 7px #10172940;
+    }
+}
+@media (prefers-reduced-motion: no-preference) {
+    #add .switch-track.engaged {
+        --thumb-scale: 1.35;
+    }
+    #add .access-segments.engaged::before {
+        --tile-scale: 1.06;
+    }
 }
 #toast:not(:empty) {
     position: absolute;
@@ -1939,18 +2159,20 @@ fieldset {
 }
 @media (hover: hover) and (pointer: fine) and (display-mode: browser) {
     :where(html:not(.standalone, .touch-input)) :is(.pick, .report-row):hover,
-    :where(html:not(.standalone, .touch-input)) .u027 button:not(#find, #cancel):hover,
     :where(html:not(.standalone, .touch-input)) #filter-menu button:hover {
         background: var(--wash);
     }
     :where(html:not(.standalone, .touch-input)) .u027 .u027-pop :is(li, button):hover {
         background: color-mix(in srgb, var(--ink) 10%, transparent);
     }
-    :where(html:not(.standalone, .touch-input)) .u027 #cancel:hover::before {
-        background: var(--line);
+    :where(html:not(.standalone, .touch-input)) :is(.u027-nav button, .u027 #find, .u027 #cancel, #locate):hover::before {
+        opacity: 0.08;
     }
 }
 @media (prefers-reduced-motion: reduce) {
+    :is(.u027-nav button, .u027 #find, .u027 #cancel, #locate):enabled:active svg {
+        transform: none;
+    }
     .u027::before { transition: none; }
     *,
     *:before,
