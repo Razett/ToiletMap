@@ -1,11 +1,12 @@
-const CACHE = 'toiletmap-static-v16';
+const CACHE = 'toiletmap-static-v77';
 const files = [
     '/css/app.css',
     '/js/theme.js',
     '/js/app.js',
     '/js/map.js',
-    '/asset/streets.svg',
-    '/asset/apple-icon-180x180.png',
+    '/asset/streets.svg?v=2',
+    '/asset/login-pin.svg?v=2',
+    '/asset/apple-icon-180x180.png?v=2',
     '/asset/offline.html',
 ];
 self.addEventListener('install', (event) =>
@@ -33,7 +34,7 @@ self.addEventListener('fetch', (event) => {
     if (req.method !== 'GET' || url.origin !== location.origin) return;
     if (req.mode === 'navigate') {
         event.respondWith(fetch(req).catch(() => caches.match('/asset/offline.html')));
-    } else if (files.includes(url.pathname)) {
+    } else if (files.includes(url.pathname) || files.includes(url.pathname + url.search)) {
         event.respondWith(fetch(req).catch(() => caches.match(url.pathname)));
     }
 });
