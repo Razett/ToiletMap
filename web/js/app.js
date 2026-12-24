@@ -26,8 +26,9 @@ if ($('#map'))
 // Lucian UX/UI Prompt 219 · MIT © 2026 Seokwoooo
 let themeTransition;
 $('.theme')?.addEventListener('click', (event) => {
-    const mode = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    const button = event.currentTarget;
     const change = () => {
+        const mode = button.dataset.next;
         applyTheme(mode);
         try {
             localStorage.setItem('theme', mode);
