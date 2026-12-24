@@ -3,25 +3,53 @@
 <head th:replace="~{base/base :: head}"></head>
 <body class="login">
   <div class="page-layer">
+  <div class="login-pins" aria-hidden="true">
+    <i th:each="n : ${#numbers.sequence(1, 10)}" th:style="|--order: ${n}|"></i>
+  </div>
   <div class="login-screen" id="login-screen">
     <button th:replace="~{base/base :: theme}"></button>
     <span class="login-brand">ToiletMap</span>
     <!-- Lucian UX/UI Prompt 062 · MIT © 2026 Seokwoooo -->
     <main class="card">
-      <h1>로그인</h1>
-      <p>저장한 화장실을 지도에서 확인하세요.</p>
-      <form id="login" method="post" action="/rest/auth/login">
-        <label>아이디<input required name="username" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="아이디 입력"></label>
-        <label for="password">비밀번호</label>
-        <div class="password">
-          <input required id="password" type="password" name="password" autocomplete="current-password" placeholder="비밀번호 입력">
-          <button type="button" id="reveal" aria-label="비밀번호 표시" aria-pressed="false">
-            <svg viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3l18 18"/></svg>
-          </button>
-        </div>
-        <p role="alert"></p>
-        <button class="primary">로그인</button>
-      </form>
+      <div class="login-panels">
+        <section id="login-panel" aria-label="로그인">
+          <h1>로그인</h1>
+          <p>저장한 화장실을 지도에서 확인하세요.</p>
+          <form id="login" method="post" action="/rest/auth/login">
+            <label>아이디<input required name="username" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="아이디 입력"></label>
+            <label for="password">비밀번호</label>
+            <div class="password">
+              <input required id="password" type="password" name="password" autocomplete="current-password" placeholder="비밀번호 입력">
+              <button type="button" id="reveal" aria-label="비밀번호 표시" aria-pressed="false">
+                <svg viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3l18 18"/></svg>
+              </button>
+            </div>
+            <p role="alert"></p>
+            <button class="primary">로그인</button>
+          </form>
+        </section>
+        <!-- Lucian UX/UI Prompt #067 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#067 -->
+        <section id="login-lock" class="u067" aria-labelledby="lock-title" hidden>
+          <div class="u067-dial">
+            <svg viewBox="0 0 168 168" aria-hidden="true">
+              <circle cx="84" cy="84" r="78"/>
+              <circle class="lock-progress" cx="84" cy="84" r="78" pathLength="100"/>
+            </svg>
+            <span class="u067-ticks" aria-hidden="true"></span>
+            <svg class="u067-lock" viewBox="0 0 62 70" aria-hidden="true">
+              <path class="u067-sh" d="M18 30v-9a13 13 0 0 1 26 0v9"/>
+              <rect class="u067-bd" x="9" y="30" width="44" height="34" rx="8"/>
+              <circle cx="31" cy="45" r="3.5" fill="currentColor" stroke="none"/>
+              <path d="M31 47v5"/>
+            </svg>
+            <span class="u067-time" role="timer" aria-live="off"></span>
+          </div>
+          <h2 id="lock-title" tabindex="-1" aria-live="polite"></h2>
+          <p id="lock-message"></p>
+          <button type="button" class="primary" id="retry-login" disabled>다시 로그인</button>
+          <button type="button" id="other-login">다른 아이디로 로그인</button>
+        </section>
+      </div>
     </main>
   </div>
   </div>

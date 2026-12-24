@@ -22,6 +22,10 @@ import java.util.List;
 public class LoginUser extends User {
     private UsersDTO usersDTO;
 
+    public static boolean isAdmin(Long userId) {
+        return Long.valueOf(1L).equals(userId);
+    }
+
     public LoginUser(UsersDTO usersDTO) {
         super(String.valueOf(usersDTO.getUsername()), usersDTO.getPassword(), List.of(new SimpleGrantedAuthority("ROLE_USER")));
 

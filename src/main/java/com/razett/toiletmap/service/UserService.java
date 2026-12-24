@@ -21,7 +21,7 @@ public class UserService implements UserDetailsService {
 
     private final PasswordEncoder passwordEncoder;
 
-    @Transactional
+    @Transactional(noRollbackFor = UsernameNotFoundException.class)
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
         UsersDTO usersDTO = userMapper.toDTO(userRepository.findByUsername(username));
