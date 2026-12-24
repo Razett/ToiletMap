@@ -20,6 +20,14 @@
     --button: #2158dc;
     --error: #bd3543;
     --shadow: 0 8px 36px #18284420, 0 2px 6px #1828440d;
+    --glass-tint: #ffffff52;
+    --search-tint: rgb(255 255 255 / 50%);
+    --results-tint: rgb(255 255 255 / 60%);
+    --search-chip: rgb(255 255 255 / 50%);
+    --locate-tint: rgb(255 255 255 / 45%);
+    --glass-top: #ffffffad;
+    --glass-bottom: #ffffff85;
+    --glass-shadow: 0 2px 5px #1828441f, 0 8px 26px #18284426;
     --top-gap: 12px;
     --top: calc(var(--top-gap) + env(safe-area-inset-top, 0px));
     --bottom: max(14px, env(safe-area-inset-bottom, 0px));
@@ -39,6 +47,14 @@
     --blue: #88b1ff;
     --error: #ff909c;
     --shadow: 0 6px 36px #0005;
+    --glass-tint: #191b205c;
+    --search-tint: rgb(25 27 32 / 54%);
+    --results-tint: rgb(25 27 32 / 66%);
+    --search-chip: rgb(255 255 255 / 10%);
+    --locate-tint: rgb(25 27 32 / 50%);
+    --glass-top: #e2efff24;
+    --glass-bottom: #e2efff1f;
+    --glass-shadow: inset 0 0 0 1px rgb(255 255 255 / 10%), var(--shadow);
 }
 * {
     box-sizing: border-box;
@@ -151,13 +167,6 @@ textarea::placeholder {
 .theme {
     flex: none;
 }
-.sun,
-[data-theme='dark'] .moon {
-    display: none;
-}
-[data-theme='dark'] .sun {
-    display: block;
-}
 ::view-transition-old(root),
 ::view-transition-new(root) {
     animation: none;
@@ -237,11 +246,21 @@ textarea::placeholder {
     background: var(--wash);
     border-radius: 0;
     transition: transform 0.32s cubic-bezier(0.22, 0.8, 0.26, 1),
-        border-radius 0.32s cubic-bezier(0.22, 0.8, 0.26, 1);
+        border-radius 0.32s cubic-bezier(0.22, 0.8, 0.26, 1),
+        box-shadow 0.32s cubic-bezier(0.22, 0.8, 0.26, 1);
 }
 .page-layer.displaced {
     border-radius: calc(min(16vw, 64px) * var(--rounding, 1)) calc(min(16vw, 64px) * var(--rounding, 1)) 0 0;
     transform: translate3d(0, var(--pull-distance), 0);
+}
+/* The shadow follows the rounded page edge, leaving the refresh indicator underneath. */
+:is(.home, .login) .page-layer.displaced {
+    box-shadow: 0 -2px 5px rgb(18 32 54 / calc(0.10 * var(--rounding))),
+                0 -9px 24px -5px rgb(18 32 54 / calc(0.18 * var(--rounding)));
+}
+[data-theme='dark'] :is(.home, .login) .page-layer.displaced {
+    box-shadow: 0 -2px 5px rgb(0 0 0 / calc(0.28 * var(--rounding))),
+                0 -9px 24px -5px rgb(0 0 0 / calc(0.48 * var(--rounding)));
 }
 .page-layer.pulling {
     transition: none;
@@ -264,8 +283,11 @@ html.standalone {
     overflow: hidden;
     background: var(--wash);
 }
-.standalone .home {
-    background: var(--paper);
+:is(.home, .login:has(> .page-layer)) {
+    background: radial-gradient(ellipse 75% 150px at 50% 0, #f7f9fd, #e3e9f2);
+}
+[data-theme='dark'] :is(.home, .login:has(> .page-layer)) {
+    background: radial-gradient(ellipse 75% 150px at 50% 0, #242831, #13151a);
 }
 .login-screen {
     position: absolute;
@@ -390,7 +412,10 @@ html.standalone,
 }
 .card,
 dialog,
-nav,
+nav:not(.u027),
+.u027::before,
+.u027 #cancel,
+.u027-pop,
 #sheet,
 #locate {
     background: var(--paper);
@@ -591,8 +616,81 @@ header {
     top: var(--top);
     left: var(--left);
     right: var(--right);
-    height: 62px;
+    --header-size: 62px;
+    --cancel-space: calc(var(--header-size) + 10px);
+    --search-motion: 0.3s cubic-bezier(0.32, 0, 0.16, 1);
+    height: var(--header-size);
     border-radius: 20px;
+}
+/* Keep the header glass independent of the results panel's backdrop. */
+.u027::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: -1;
+    transition: right var(--search-motion), background-color 0.45s ease-in-out;
+}
+.u027.open::before {
+    right: var(--cancel-space);
+}
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    :where([data-glass]) .u027::before,
+    :where([data-glass]) .u027 #cancel,
+    :where([data-glass]) .u027-pop,
+    :where([data-glass]) .login-screen .card {
+        background:
+            radial-gradient(ellipse 26px 19px at 5px 5px, var(--glass-top), transparent),
+            radial-gradient(ellipse 26px 19px at right 5px bottom 5px, var(--glass-bottom), transparent),
+            var(--glass-tint);
+    }
+    :where([data-glass]) .u027:where(.open)::before,
+    :where([data-glass]) .u027:where(.open) #cancel {
+        background-color: var(--search-tint);
+    }
+    :where([data-glass]) :where(.u027.suggest) .u027-pop {
+        background-color: var(--results-tint);
+    }
+    :where([data-glass]) #locate {
+        background:
+            radial-gradient(ellipse 44% 32% at 0% 0%, var(--glass-top), transparent),
+            radial-gradient(ellipse 44% 32% at 100% 100%, var(--glass-bottom), transparent),
+            var(--locate-tint);
+    }
+    :where([data-glass]) .u027::before,
+    :where([data-glass]) .u027 #cancel,
+    :where([data-glass]) .u027-pop,
+    :where([data-glass]) .login-screen .card,
+    :where([data-glass]) #locate {
+        -webkit-backdrop-filter: blur(6px) saturate(180%);
+        backdrop-filter: blur(6px) saturate(180%);
+        box-shadow: var(--glass-shadow);
+    }
+}
+@supports (-apple-visual-effect: -apple-system-glass-material) {
+    @media not all and (prefers-reduced-transparency: reduce) {
+        :where([data-glass]) .u027::before,
+        :where([data-glass]) .u027 #cancel {
+            background: transparent;
+            -webkit-backdrop-filter: none;
+            backdrop-filter: none;
+            box-shadow: var(--shadow);
+            -apple-visual-effect: -apple-system-glass-material;
+        }
+    }
+}
+@media (prefers-reduced-transparency: reduce) {
+    :where([data-glass]) .u027::before,
+    :where([data-glass]) .u027 #cancel,
+    :where([data-glass]) .u027-pop,
+    :where([data-glass]) .login-screen .card,
+    :where([data-glass]) #locate {
+        background: var(--paper);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+        box-shadow: var(--shadow);
+    }
 }
 #refresh-hint {
     position: absolute;
@@ -680,17 +778,19 @@ header {
     height: 44px;
     border-radius: 14px;
     overflow: hidden;
-    transition: width 0.22s var(--ease), background-color 0.16s, box-shadow 0.16s;
+    transition: width var(--search-motion), right var(--search-motion);
 }
 .u027.open #search {
-    transition: width 0.44s var(--spring), background-color 0.3s, box-shadow 0.3s;
-    width: calc(100% - 18px);
-    background: var(--paper);
-    box-shadow: inset 0 0 0 2px var(--blue);
-    max-width: calc(100% - 12px);
+    right: calc(9px + var(--cancel-space));
+    width: calc(100% - 18px - var(--cancel-space));
 }
-.u027 #find,
-.u027 #cancel {
+@media (forced-colors: active) {
+    .u027.open #query:focus {
+        outline: 2px solid Highlight;
+        outline-offset: -3px;
+    }
+}
+.u027 #find {
     position: absolute;
     top: 0;
     left: 0;
@@ -708,7 +808,8 @@ dialog > header button:enabled:active {
     background-color: var(--line);
     transition-duration: 0s;
 }
-.u027 #find:focus-visible {
+.u027 #find:focus-visible,
+.u027 #cancel:focus-visible {
     outline-offset: -4px;
 }
 .u027 [inert] {
@@ -718,10 +819,11 @@ dialog > header button:enabled:active {
     position: absolute;
     left: 44px;
     top: 0;
-    width: calc(100% - 96px);
+    width: calc(100% - 44px);
     height: 44px;
     margin: 0;
     padding: 0 4px;
+    caret-color: var(--blue);
     border: 0;
     outline: 0;
     background: transparent;
@@ -734,8 +836,7 @@ dialog > header button:enabled:active {
     display: none;
     -webkit-appearance: none;
 }
-.u027:not(.open) #query,
-.u027:not(.open) #cancel {
+.u027:not(.open) #query {
     transition-duration: 0.12s;
 }
 .u027.open #query {
@@ -743,12 +844,19 @@ dialog > header button:enabled:active {
     transition-delay: 0.09s;
 }
 .u027 #cancel {
-    right: 6px;
-    left: auto;
-    color: var(--dim);
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: var(--header-size);
+    height: var(--header-size);
+    border-radius: inherit;
+    color: var(--ink);
     opacity: 0;
-    transform: scale(0.6) rotate(-90deg);
-    transition: opacity 0.25s, transform 0.36s var(--spring);
+    /* Grow into the space released by the header, including mid-transition reversals. */
+    transform-origin: right center;
+    transform: scale(0);
+    transition: opacity var(--search-motion), transform var(--search-motion),
+                background-color 0.45s ease-in-out;
 }
 .u027.open #cancel {
     opacity: 1;
@@ -757,14 +865,14 @@ dialog > header button:enabled:active {
 .u027 #cancel::before {
     content: '';
     position: absolute;
-    inset: 9px;
-    border-radius: 50%;
+    inset: 0;
+    border-radius: inherit;
+    opacity: 0.35;
     transition: background-color 0.14s;
 }
 .u027 #cancel svg {
     position: relative;
 }
-.u027 #cancel svg,
 #close svg {
     width: 19px;
     height: 19px;
@@ -773,19 +881,33 @@ dialog > header button:enabled:active {
 .u027-pop {
     position: absolute;
     inset: 72px 0 auto;
-    padding: 14px 10px 10px;
     max-height: min(50dvh, 440px, calc(100dvh - var(--top) - var(--bottom) - 188px));
-    overflow: auto;
-    overscroll-behavior: contain;
-    background: var(--paper);
-    box-shadow: var(--shadow);
     border-radius: 20px;
     transform-origin: 90% 0;
     opacity: 0;
     transform: translateY(-10px) scale(0.96);
     pointer-events: none;
     visibility: hidden;
-    transition: opacity 0.25s var(--ease), transform 0.32s var(--spring), visibility 0s 0.32s;
+    transition: opacity 0.25s var(--ease), transform 0.32s var(--spring),
+                background-color 0.3s ease-in-out, visibility 0s 0.32s;
+}
+.u027-scroll {
+    max-height: inherit;
+    padding: 14px 10px 10px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    border-radius: inherit;
+}
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    @media not all and (prefers-reduced-transparency: reduce) {
+        :where([data-glass]) .u027-pop .u027-recent button {
+            background: var(--search-chip);
+            box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent);
+        }
+        :where([data-glass]) .u027-pop :is(.u027-caption, .u027-recent > span, li small) {
+            color: color-mix(in srgb, var(--ink) 65%, var(--dim));
+        }
+    }
 }
 .standalone .u027-pop {
     max-height: min(68dvh, 580px, calc(100dvh - var(--top) - var(--bottom) - 96px),
@@ -796,7 +918,8 @@ dialog > header button:enabled:active {
     transform: none;
     visibility: visible;
     pointer-events: auto;
-    transition: opacity 0.3s var(--ease) 0.1s, transform 0.4s var(--spring) 0.1s;
+    transition: opacity 0.3s var(--ease) 0.1s, transform 0.4s var(--spring) 0.1s,
+                background-color 0.45s ease-in-out 0.1s;
 }
 .u027-caption,
 .u027-recent > span {
@@ -811,6 +934,7 @@ dialog > header button:enabled:active {
 }
 .u027-recent button {
     background: var(--wash);
+    border-radius: 22px;
     margin: 2px;
     padding: 0 12px;
     font-size: 14px;
@@ -834,6 +958,7 @@ dialog > header button:enabled:active {
 }
 .u027 li[aria-selected='true'] {
     background: var(--wash);
+    background: color-mix(in srgb, var(--ink) 10%, transparent);
 }
 .u027 li small {
     display: block;
@@ -842,6 +967,9 @@ dialog > header button:enabled:active {
     background: none;
     color: var(--blue);
     font-weight: 700;
+}
+.sheet-shadow {
+    display: none;
 }
 .sheet-frame {
     display: contents;
@@ -1771,23 +1899,37 @@ fieldset {
         width: 440px;
         right: auto;
     }
+    .u336 .u336-dim {
+        display: none;
+    }
+    /* A filter on the frame would isolate the locate button from the map backdrop. */
+    .u336 .sheet-shadow,
     .u336 .sheet-frame {
+        --sheet-top: calc(var(--top) + 132px);
         display: block;
         position: absolute;
         z-index: 2;
         inset: 0 auto var(--bottom) var(--left);
         width: 440px;
+        pointer-events: none;
+    }
+    .u336 .sheet-shadow {
+        top: var(--sheet-top);
+        border-radius: 26px 26px 24px 24px;
+        box-shadow: var(--shadow);
+    }
+    .u336 .sheet-frame {
         overflow: clip;
         border-radius: 0 0 24px 24px;
-        pointer-events: none;
     }
     #map-error {
         left: calc(50% + 220px);
         width: min(360px, 100% - 500px);
     }
     #sheet {
+        box-shadow: none;
         pointer-events: auto;
-        height: calc(100% - var(--top) - 132px);
+        height: calc(100% - var(--sheet-top));
     }
 }
 @media (max-width: 359px) {
@@ -1797,16 +1939,19 @@ fieldset {
 }
 @media (hover: hover) and (pointer: fine) and (display-mode: browser) {
     :where(html:not(.standalone, .touch-input)) :is(.pick, .report-row):hover,
-    :where(html:not(.standalone, .touch-input)) .u027 li:hover,
     :where(html:not(.standalone, .touch-input)) .u027 button:not(#find, #cancel):hover,
     :where(html:not(.standalone, .touch-input)) #filter-menu button:hover {
         background: var(--wash);
+    }
+    :where(html:not(.standalone, .touch-input)) .u027 .u027-pop :is(li, button):hover {
+        background: color-mix(in srgb, var(--ink) 10%, transparent);
     }
     :where(html:not(.standalone, .touch-input)) .u027 #cancel:hover::before {
         background: var(--line);
     }
 }
 @media (prefers-reduced-motion: reduce) {
+    .u027::before { transition: none; }
     *,
     *:before,
     *:after {
