@@ -1,0 +1,36 @@
+<th:block th:fragment="actions">
+  <!-- 신고 내역 · 관리자에게만 보이는 알림 버튼과 미처리 건수 -->
+  <button type="button" id="alerts" hidden th:hidden="${admin != true}" aria-label="신고 알림" aria-haspopup="dialog">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 4 0 5.5 2 8H4c2-2.5 2-4 2-8ZM10.5 20a1.75 1.75 0 0 0 3 0"/></svg>
+    <span hidden></span>
+  </button>
+  <!-- 편집 페이지로 이동하는 버튼 -->
+  <button id="edit" aria-label="편집"><svg viewBox="0 0 24 24"><path d="m4 16 13-13 4 4L8 20l-5 1ZM14 6l4 4"/></svg></button>
+</th:block>
+
+<th:block th:fragment="icons">
+  <!-- 목록 카드 · 휴지가 비치된 화장실에 표시할 아이콘 원본 -->
+  <template id="paper-icon">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M17.5 3H9C6.2 3 4.5 5.7 4.5 9v6c0 2.4-.7 4.2-2 5.5h9c1.3-1.3 2-3.1 2-5.5V9"/>
+      <ellipse cx="17.5" cy="9" rx="4" ry="6"/>
+      <path d="M17.5 7.5v3M6.8 14h.6m3 0h.6"/>
+    </svg>
+  </template>
+</th:block>
+
+<th:block th:fragment="filters">
+  <!-- 목록 필터 · 전체, 휴지 비치됨, 별점 3점 이상 중 하나를 선택한다. -->
+  <div class="sheet-filter">
+    <button type="button" id="toilet-filter" value="ALL" aria-haspopup="menu" aria-controls="filter-menu"
+            aria-expanded="false" aria-label="화장실 필터, 전체">
+      <span>전체</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+    <div id="filter-menu" role="menu" aria-label="저장한 화장실 필터" hidden>
+      <button type="button" role="menuitemradio" tabindex="-1" aria-checked="true" value="ALL">전체</button>
+      <button type="button" role="menuitemradio" tabindex="-1" aria-checked="false" value="PAPER">휴지 비치됨</button>
+      <button type="button" role="menuitemradio" tabindex="-1" aria-checked="false" value="RATED">별점 3점 이상</button>
+    </div>
+  </div>
+</th:block>

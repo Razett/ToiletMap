@@ -1,0 +1,149 @@
+/* 당겨서 새로고침 · 지도와 로그인 화면을 당긴 거리만큼 이동한다. */
+.page-layer {
+    position: absolute;
+    inset: 0;
+    isolation: isolate;
+    z-index: 1;
+    overflow: hidden;
+    background: var(--wash);
+    border-radius: 0;
+    transition: transform 0.32s cubic-bezier(0.22, 0.8, 0.26, 1),
+        border-radius 0.32s cubic-bezier(0.22, 0.8, 0.26, 1),
+        box-shadow 0.32s cubic-bezier(0.22, 0.8, 0.26, 1);
+}
+.page-layer.displaced {
+    border-radius: calc(min(16vw, 64px) * var(--rounding, 1)) calc(min(16vw, 64px) * var(--rounding, 1)) 0 0;
+    transform: translate3d(0, var(--pull-distance), 0);
+}
+/* 둥근 화면 가장자리에 그림자를 넣고 그 아래에 새로고침 표시를 둔다. */
+:is(.home, .login) .page-layer.displaced {
+    box-shadow: 0 -2px 5px rgb(18 32 54 / calc(0.10 * var(--rounding))),
+                0 -9px 24px -5px rgb(18 32 54 / calc(0.18 * var(--rounding)));
+}
+[data-theme='dark'] :is(.home, .login) .page-layer.displaced {
+    box-shadow: 0 -2px 5px rgb(0 0 0 / calc(0.28 * var(--rounding))),
+                0 -9px 24px -5px rgb(0 0 0 / calc(0.48 * var(--rounding)));
+}
+.page-layer.pulling {
+    transition: none;
+}
+.pull-refresh.underlay {
+    top: var(--top);
+    z-index: 0;
+    box-shadow: none;
+    background: transparent;
+    transform: translateX(-50%) translateY(6px);
+}
+/* 홈 화면에서 실행할 때의 화면 높이와 안전 영역 */
+.standalone body:is(.home, .login) {
+    position: absolute;
+    height: 100%;
+    min-height: 100lvh;
+    bottom: auto;
+}
+html.standalone {
+    height: 100%;
+    overflow: hidden;
+    background: var(--wash);
+}
+:is(.home, .login:has(> .page-layer)) {
+    background: radial-gradient(ellipse 75% 150px at 50% 0, #f7f9fd, #e3e9f2);
+}
+[data-theme='dark'] :is(.home, .login:has(> .page-layer)) {
+    background: radial-gradient(ellipse 75% 150px at 50% 0, #242831, #13151a);
+}
+/* 당겨서 새로고침 · 진행 표시의 위치와 크기 */
+.pull-refresh {
+    position: absolute;
+    z-index: 5;
+    left: 50%;
+    top: var(--top);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--paper);
+    color: var(--ink);
+    box-shadow: var(--shadow);
+    border-radius: 24px;
+    padding: 10px 15px;
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transform: translate(-50%, -16px);
+    transition: transform 0.22s ease-out, opacity 0.16s, visibility 0s 0.22s;
+}
+#sheet .pull-refresh {
+    top: 92px;
+}
+.pull-refresh span:first-child {
+    width: 16px;
+    height: 16px;
+    border: 2px solid var(--line);
+    border-top-color: var(--blue);
+    border-right-color: var(--blue);
+    border-radius: 50%;
+    transform: rotate(var(--pull-turn, 0deg));
+}
+.pull-refresh.tracking,
+.pull-refresh.refreshing {
+    visibility: visible;
+    opacity: var(--pull-progress, 1);
+    transform: translate(-50%, var(--pull-y, 12px));
+    transition: none;
+}
+.pull-refresh.header-pull {
+    top: calc(var(--pull-gap, 0px) / 2 + var(--pull-progress, 0) * env(safe-area-inset-top, 0px));
+    transform: translate(-50%, -50%);
+    padding-block: 0;
+}
+.pull-refresh svg {
+    width: 18px;
+    height: 18px;
+    transform: rotate(-90deg);
+    stroke: var(--line);
+    stroke-width: 2.4;
+}
+.pull-refresh .pull-arc {
+    stroke: var(--blue);
+    stroke-dasharray: 100;
+    stroke-dashoffset: calc(100 - 100 * var(--arc-progress, var(--pull-progress, 0)));
+}
+.header-pull.refreshing {
+    transition: top .32s cubic-bezier(.22, .8, .26, 1);
+}
+.pull-refresh.refreshing svg {
+    animation: pull-complete 180ms ease-out;
+}
+/* 새로고침 진행 및 완료 애니메이션 */
+@keyframes pull-complete {
+    50% { transform: rotate(-90deg) scale(1.12); }
+}
+.pull-refresh.refreshing span:first-child {
+    animation: pull-spin 0.7s linear infinite;
+}
+@keyframes pull-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+/* 홈 화면 실행 시 세로 스크롤 끝에서 브라우저의 기본 동작을 제한한다. */
+html.standalone,
+.standalone body,
+.standalone .login-screen,
+.standalone #feed {
+    overscroll-behavior-y: none;
+}
+/* 카드와 모달, 검색창, 바텀시트, 현 위치 버튼의 공통 배경과 그림자 */
+.card,
+dialog,
+.u027::before,
+.u027 #cancel,
+.u027-pop,
+#sheet,
+#locate {
+    background: var(--paper);
+    box-shadow: var(--shadow);
+}

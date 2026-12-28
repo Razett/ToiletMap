@@ -1,13 +1,17 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{base/base :: head}"></head>
+<head th:replace="~{core/base :: head('ToiletMap', ~{::link})}">
+  <link rel="stylesheet" href="/css/pages/login.css">
+</head>
 <body class="login">
   <div class="page-layer">
+  <!-- 로그인 배경 · 화면에 흩어져 나타나는 지도 핀 -->
   <div class="login-pins" aria-hidden="true">
     <i th:each="n : ${#numbers.sequence(1, 10)}" th:style="|--order: ${n}|"></i>
   </div>
   <div class="login-screen" id="login-screen">
-    <button th:replace="~{base/base :: theme}"></button>
+    <!-- 테마 전환 버튼과 서비스 이름 -->
+    <button th:replace="~{core/theme :: theme}"></button>
     <span class="login-brand">ToiletMap</span>
     <!-- Lucian UX/UI Prompt 062 · MIT © 2026 Seokwoooo -->
     <main class="card">
@@ -15,9 +19,11 @@
         <section id="login-panel" aria-label="로그인">
           <h1>로그인</h1>
           <p>저장한 화장실을 지도에서 확인하세요.</p>
+          <!-- 로그인 제출 · 아이디와 비밀번호 입력 및 오류 안내 -->
           <form id="login" method="post" action="/rest/auth/login">
             <label>아이디<input required name="username" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="아이디 입력"></label>
             <label for="password">비밀번호</label>
+            <!-- 비밀번호 보기 버튼과 입력란 -->
             <div class="password">
               <input required id="password" type="password" name="password" autocomplete="current-password" placeholder="비밀번호 입력">
               <button type="button" id="reveal" aria-label="비밀번호 표시" aria-pressed="false">
@@ -29,6 +35,7 @@
           </form>
         </section>
         <!-- Lucian UX/UI Prompt #067 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#067 -->
+        <!-- 로그인 제한 · 남은 대기 시간과 재시도 안내 -->
         <section id="login-lock" class="u067" aria-labelledby="lock-title" hidden>
           <div class="u067-dial">
             <svg viewBox="0 0 168 168" aria-hidden="true">
@@ -46,6 +53,7 @@
           </div>
           <h2 id="lock-title" tabindex="-1" aria-live="polite"></h2>
           <p id="lock-message"></p>
+          <!-- 같은 계정으로 다시 시도하거나 다른 계정으로 로그인한다. -->
           <button type="button" class="primary" id="retry-login" disabled>다시 로그인</button>
           <button type="button" id="other-login">다른 아이디로 로그인</button>
         </section>
@@ -53,4 +61,5 @@
     </main>
   </div>
   </div>
+  <script type="module" src="/js/pages/login.js"></script>
 </body></html>

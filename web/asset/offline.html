@@ -1,3 +1,30 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ToiletMap</title><link rel="stylesheet" href="/css/app.css">
-<body class="login"><main class="card"><h1>오프라인 상태입니다</h1><p>연결되면 지도를 다시 열어 주세요.</p><a href="/">다시 시도</a></main></body></html>
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f6fa">
+  <title>오프라인 상태입니다 · ToiletMap</title>
+  <link rel="stylesheet" href="/css/core/base.css">
+  <link rel="stylesheet" href="/css/pages/status.css">
+  <script src="/js/core/theme.js"></script>
+</head>
+<body class="status-page">
+  <main>
+    <!-- 오프라인 안내 이미지와 연결 상태 확인 문구 -->
+    <svg class="status-art" viewBox="0 0 280 114" aria-hidden="true">
+      <g stroke-width="5" opacity=".55"><path d="M80 26Q64 45 80 64M200 26Q216 45 200 64"/><path opacity=".5" d="M64 14Q38 45 64 76M216 14Q242 45 216 76"/></g>
+      <path fill="currentColor" stroke="none" fill-rule="evenodd" d="M140 108C134 108 99 67 99 45a41 41 0 1 1 82 0c0 22-35 63-41 63ZM140 26a19 19 0 1 0 0 38 19 19 0 1 0 0-38Z"/>
+    </svg>
+    <h1>오프라인 상태입니다</h1>
+    <p>인터넷 연결을 확인한 후 다시 시도해 주세요.</p>
+    <!-- 연결 복구 후 다시 시도하는 새로고침 버튼 -->
+    <button type="button" class="primary" onclick="location.reload()">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M20 10a8 8 0 1 0-.45 6M20 4v6h-6"/>
+      </svg>
+      새로고침
+    </button>
+  </main>
+</body>
+</html>

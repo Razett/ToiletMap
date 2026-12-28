@@ -106,7 +106,36 @@ class WebFlowTest {
     }
 
     @Test void pwa() throws Exception {
-        for (String file : new String[]{"/css/app.css", "/js/app.js", "/js/map.js", "/js/theme.js",
+        for (String file : new String[]{"/css/core/base.css",
+                "/css/core/dialog.css",
+                "/css/core/layout.css",
+                "/css/core/map.css",
+                "/css/core/search.css",
+                "/css/core/sheet.css",
+                "/css/domains/toilet/card.css",
+                "/css/domains/toilet/editor.css",
+                "/css/domains/toilet/reports.css",
+                "/css/pages/login.css",
+                "/css/pages/map.css",
+                "/css/pages/status.css",
+                "/js/core/api/endpoints.js",
+                "/js/core/api/mapper.js",
+                "/js/core/api/service.js",
+                "/js/core/common.js",
+                "/js/core/http.js",
+                "/js/core/location.js",
+                "/js/core/map.js",
+                "/js/core/search.js",
+                "/js/core/sheet.js",
+                "/js/core/theme.js",
+                "/js/domains/toilet/api/endpoints.js",
+                "/js/domains/toilet/api/mapper.js",
+                "/js/domains/toilet/api/place.js",
+                "/js/domains/toilet/api/report.js",
+                "/js/domains/toilet/card.js",
+                "/js/domains/toilet/index.js",
+                "/js/pages/login.js",
+                "/js/pages/map.js",
                 "/asset/apple-icon-180x180.png", "/asset/streets.svg", "/asset/offline.html"}) {
             mvc.perform(get(file)).andExpect(status().isOk());
         }

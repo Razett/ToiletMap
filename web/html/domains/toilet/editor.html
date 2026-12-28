@@ -1,0 +1,90 @@
+<th:block th:fragment="dialog">
+  <!-- 화장실 등록·수정 · 검색한 장소와 저장된 장소가 함께 쓰는 입력창 -->
+  <dialog id="editor" aria-labelledby="title">
+    <header><h2 id="title">화장실 추가</h2><button type="button" aria-label="닫기" id="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button></header>
+    <form id="add">
+      <div class="modal-body">
+        <strong id="place"></strong><p id="address"></p>
+        <!-- Lucian UX/UI Prompt 433 · MIT © 2026 Seokwoooo -->
+        <!-- 신고 내역에서 편집창을 열면 신고 내용과 접수 시각을 표시한다. -->
+        <section id="report-note" hidden>
+          <header><strong>신고 내용</strong><time></time></header>
+          <p></p>
+        </section>
+        <!-- 남녀 화장실 출입 정보 입력란을 같은 양식으로 구성한다. -->
+        <th:block th:replace="~{domains/toilet/editor :: access('man', '남자')}"></th:block>
+        <th:block th:replace="~{domains/toilet/editor :: access('woman', '여자')}"></th:block>
+        <section class="editor-section">
+          <div class="editor-heading"><h3>부가 정보</h3></div>
+          <div class="extra-fields">
+            <!-- 층수 조절 · 직접 입력하거나 한 층씩 이동한다. -->
+            <div class="floor-field">
+              <label for="floor">층수</label>
+              <div class="floor-stepper">
+                <button type="button" id="floor-down" aria-label="층수 낮추기" aria-controls="floor">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
+                </button>
+                <input id="floor" type="number" name="floor" placeholder="지하 1층은 -1" min="-99" max="999">
+                <button type="button" id="floor-up" aria-label="층수 높이기" aria-controls="floor">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>
+                </button>
+              </div>
+            </div>
+            <!-- 별점 슬라이더와 선택한 평점 -->
+            <div class="rating-field">
+              <label for="score">평점</label>
+              <output id="rating-value" for="score">미평가</output>
+              <div class="star-slider">
+                <span aria-hidden="true"></span>
+                <input id="score" name="score" type="range" min="0" max="5" step="0.5" value="0">
+              </div>
+            </div>
+            <!-- 휴지 비치 여부와 메모 -->
+            <label class="switch-row" id="paper-label">휴지 비치
+              <span class="switch-track"><input type="checkbox" name="paperAvailable" role="switch"></span>
+            </label>
+            <label class="memo-field">메모<textarea name="memo" maxlength="512" rows="2" placeholder="출입 방법이나 위치를 남겨 주세요"></textarea></label>
+          </div>
+        </section>
+      </div>
+      <p role="alert"></p>
+      <!-- 신고 처리와 화장실 저장 버튼 -->
+      <footer class="modal-actions">
+        <button type="button" id="dismiss-report" hidden>미반영 처리</button>
+        <button class="primary">저장하기</button>
+      </footer>
+    </form>
+  </dialog>
+</th:block>
+
+<th:block th:fragment="access(key, label)">
+  <section class="editor-section">
+    <div class="editor-heading">
+      <h3 th:id="|${key}-title|" th:text="|${label} 화장실|"></h3>
+      <!-- 남자 화장실과 동일한 출입 정보를 사용하는 경우 -->
+      <label th:if="${key == 'woman'}" class="switch-row">남자와 동일
+        <span class="switch-track"><input type="checkbox" role="switch" name="same" aria-label="여자 화장실도 남자 화장실과 동일" aria-controls="woman"></span>
+      </label>
+    </div>
+    <!-- 출입 방식 · 비밀번호를 입력하거나 열쇠 필요를 선택한다. -->
+    <fieldset class="access-fields" th:id="${key == 'woman' ? key : null}" th:attr="aria-labelledby=|${key}-title|">
+      <input th:attr="aria-label=|${label} 화장실 비밀번호|" th:name="|${key}PW|" maxlength="10" required placeholder="비밀번호">
+      <div class="access-segments">
+        <label>
+          <input type="radio" th:name="|${key}NeedKey|" aria-label="비밀번호" title="비밀번호" value="false" checked>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="4" y="2" width="16" height="20" rx="4"/>
+            <path stroke-width="2.3" d="M8 7h.01M12 7h.01M16 7h.01M8 12h.01M12 12h.01M16 12h.01M8 17h.01M12 17h.01M16 17h.01"/>
+          </svg>
+        </label>
+        <label>
+          <input type="radio" th:name="|${key}NeedKey|" aria-label="열쇠 필요" title="열쇠 필요" value="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M14 14a6 6 0 1 0-4-4l-8 8v4h4v-3h3v-3h3Z"/>
+            <circle cx="16.5" cy="7.5" r="1"/>
+          </svg>
+        </label>
+      </div>
+    </fieldset>
+  </section>
+</th:block>

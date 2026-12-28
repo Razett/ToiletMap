@@ -1,253 +1,7 @@
-const $ = (selector) => document.querySelector(selector);
-restoreTheme();
-const standaloneMode = matchMedia('(display-mode: standalone)');
-// Apply the PWA viewport before the map SDK measures its container.
-if (navigator.standalone || standaloneMode.matches) document.documentElement.classList.add('standalone');
+import { $, enablePullRefresh, reloadPage } from '../core/common.js';
+import { login } from '../core/api/service.js';
 
-// Dialog autofocus can inherit :focus-visible from the previously focused input.
-document.addEventListener('pointerdown', (event) => {
-    const touch = event.pointerType === 'touch' || event.pointerType === 'pen';
-    document.documentElement.classList.toggle('touch-input', touch);
-    document.documentElement.classList.toggle('pointer-focus', touch || standaloneMode.matches || !!navigator.standalone);
-}, true);
-// Hybrid devices can still match hover: hover after a touch.
-document.addEventListener('pointerover', (event) => {
-    if (event.pointerType === 'mouse') document.documentElement.classList.remove('touch-input');
-}, true);
-document.addEventListener('keydown', (event) => {
-    if (event.key === 'Tab' || event.key.startsWith('Arrow') || event.key === 'Enter' || event.key === ' ')
-        document.documentElement.classList.remove('pointer-focus');
-}, true);
-if ($('#map'))
-    window.navermap_authFailure = () => {
-        $('#map').hidden = true;
-        $('#map-error').hidden = false;
-    };
-// Lucian UX/UI Prompt 219 · MIT © 2026 Seokwoooo
-let themeTransition;
-$('.theme')?.addEventListener('click', (event) => {
-    const button = event.currentTarget;
-    const change = () => {
-        const mode = button.dataset.next;
-        applyTheme(mode);
-        try {
-            localStorage.setItem('theme', mode);
-        } catch {}
-    };
-    if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        change();
-        return;
-    }
-    const rect = event.currentTarget.getBoundingClientRect();
-    const x = event.detail ? event.clientX : rect.left + rect.width / 2;
-    const y = event.detail ? event.clientY : rect.top + rect.height / 2;
-    const radius = Math.ceil(Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)));
-    const style = document.documentElement.style;
-    style.setProperty('--origin', x + 'px ' + y + 'px');
-    style.setProperty('--radius', radius + 'px');
-    themeTransition?.skipTransition();
-    themeTransition = document.startViewTransition(change);
-    themeTransition.ready.catch(() => {});
-});
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('/serviceworker.js').catch(console.warn);
-window.addEventListener('pageshow', (event) => {
-    if (event.persisted) location.reload();
-});
-
-async function post(path, data, signal) {
-    const login = path === '/rest/auth/login';
-    let response;
-    try {
-        response = await fetch(path, {
-            method: 'POST',
-            signal,
-            cache: 'no-store',
-            headers: {
-                Accept: 'application/json',
-                'X-XSRF-TOKEN': $('meta[name=csrf]').content,
-                'Content-Type': login ? 'application/x-www-form-urlencoded' : 'application/json',
-            },
-            body: login ? data : JSON.stringify(data),
-        });
-    } catch (error) {
-        if (signal?.aborted) throw error;
-        throw Error('네트워크 연결을 확인해 주세요.');
-    }
-    const type = response.headers.get('content-type') || '';
-    if (!response.ok || response.redirected || (response.status !== 204 && !type.includes('json'))) {
-        console.warn('API', path, data?.page, response.status, new URL(response.url).pathname, type);
-    }
-    if (response.redirected) throw Error('인증 상태가 변경됐습니다. 화면을 새로고침해 주세요.');
-    const attempts = login && response.headers.get('X-Login-Failures');
-    const countLabel = attempts && /^\d+\/\d+$/.test(attempts) ? ' (' + attempts + ')' : '';
-    if (login && response.status === 429) {
-        const remaining = Number(response.headers.get('Retry-After'));
-        const duration = Number(response.headers.get('X-Login-Lock-Seconds'));
-        const error = Error('로그인 시도가 많습니다. 잠시 후 다시 시도해 주세요.');
-        if (remaining > 0 && duration >= remaining && Number.isFinite(duration))
-            error.wait = { until: Date.now() + remaining * 1000, duration: duration * 1000, countLabel };
-        throw error;
-    }
-    if (response.status === 401) {
-        if (login) throw Error('아이디 또는 비밀번호를 확인해 주세요.' + countLabel);
-        location.replace('/login');
-        throw Error('다시 로그인해 주세요.');
-    }
-    if (response.status === 403) throw Error('인증 정보가 변경됐습니다. 화면을 새로고침해 주세요.');
-    if (response.status === 409 && path === '/rest/reports/submit')
-        throw Object.assign(Error('이미 신고한 화장실입니다. 처리 후 다시 신고할 수 있습니다.'), { status: 409 });
-    if (response.status === 404 && path.startsWith('/rest/reports/'))
-        throw Error('이미 처리된 신고이거나 삭제된 장소입니다.');
-    if (response.status === 502 && path === '/rest/place/search') {
-        throw Error('장소 검색 서비스에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.');
-    }
-    if (!response.ok) throw Error('요청을 처리하지 못했습니다. 다시 시도해 주세요.');
-    if (response.status === 204) return null;
-    if (!type.includes('json')) throw Error('서버 응답 형식이 올바르지 않습니다.');
-    return response.json();
-}
-
-function enablePullRefresh(scroller, refresh, fullPage = false) {
-    const standalone = navigator.standalone || standaloneMode.matches;
-    if (!standalone && !(scroller.matches('.u027, #feed') && navigator.maxTouchPoints > 0)) return false;
-    const indicator = document.createElement('div');
-    indicator.className = 'pull-refresh';
-    indicator.setAttribute('role', 'status');
-    const label = document.createElement('span');
-    const threshold = 92;
-    const pullScale = 0.82;
-    const headerPull = scroller.matches('.u027');
-    const progressRing = headerPull || scroller.matches('#feed');
-    if (headerPull) indicator.classList.add('header-pull');
-    if (progressRing) {
-        indicator.innerHTML = `<svg viewBox="0 0 20 20" aria-hidden="true">
-            <circle cx="10" cy="10" r="8"/>
-            <circle class="pull-arc" cx="10" cy="10" r="8" pathLength="100"/>
-        </svg>`;
-    } else {
-        indicator.append(document.createElement('span'));
-    }
-    indicator.append(label);
-    const layer = fullPage ? $('.page-layer') : null;
-    if (layer) {
-        indicator.classList.add('underlay');
-        layer.before(indicator);
-    } else scroller.parentElement.append(indicator);
-    let arcStart = 0;
-    let start,
-        dragging = false,
-        ready = false,
-        busy = false;
-    function reset() {
-        start = null;
-        dragging = ready = false;
-        indicator.classList.remove('tracking');
-        layer?.classList.remove('pulling', 'displaced');
-        layer?.style.removeProperty('--pull-distance');
-    }
-    scroller.addEventListener(
-        'touchstart',
-        (e) => {
-            reset();
-            if (
-                busy ||
-                scroller.classList.contains('keyboard') ||
-                e.touches.length !== 1 ||
-                scroller.scrollTop > 0 ||
-                e.target.closest('.u027-pop,input,textarea,select,a,button:not(.pick),[contenteditable]')
-            )
-                return;
-            if (headerPull && standalone) {
-                const style = getComputedStyle(scroller);
-                const inset = parseFloat(style.top) - parseFloat(style.getPropertyValue('--top-gap'));
-                // At the trigger distance the ring center is inset + half the revealed gap.
-                // Start drawing only when the top edge has cleared the safe area.
-                const radius = indicator.querySelector('svg').getBoundingClientRect().height / 2;
-                arcStart = inset > 0 ? (inset + radius) / (inset + threshold * pullScale / 2) : 0;
-            }
-            start = e.touches[0];
-        },
-        { passive: true }
-    );
-    scroller.addEventListener(
-        'touchmove',
-        (e) => {
-            if (!start) return;
-            if (e.touches.length !== 1 || !e.cancelable || scroller.scrollTop > 0) return reset();
-            const dy = e.touches[0].clientY - start.clientY;
-            const dx = e.touches[0].clientX - start.clientX;
-            if (!dragging && Math.max(Math.abs(dx), Math.abs(dy)) < 5) return;
-            if (dy <= 0 || (!dragging && Math.abs(dx) >= dy)) return reset();
-            e.preventDefault();
-            const progress = Math.min(1, dy / threshold);
-            if (!dragging || ready !== (progress === 1)) {
-                ready = progress === 1;
-                label.textContent = ready ? '놓으면 새로고침' : '아래로 당겨 새로고침';
-            }
-            dragging = true;
-            if (layer) {
-                const gap = Math.min(124, dy * pullScale);
-                if (headerPull) indicator.style.setProperty('--pull-gap', gap + 'px');
-                layer.classList.add('pulling', 'displaced');
-                layer.style.setProperty('--rounding', (progress * progress * (3 - 2 * progress)).toFixed(3));
-                layer.style.setProperty(
-                    '--pull-distance',
-                    'calc(' +
-                        gap +
-                        'px + ' +
-                        progress +
-                        ' * env(safe-area-inset-top,0px))'
-                );
-            }
-            indicator.style.setProperty('--pull-progress', progress);
-            if (headerPull && standalone) {
-                const arc = Math.max(0, (progress - arcStart) / (1 - arcStart));
-                indicator.style.setProperty('--arc-progress', arc);
-            }
-            if (!headerPull) {
-                indicator.style.setProperty('--pull-y', progress * 32 - 12 + 'px');
-                if (!progressRing) indicator.style.setProperty('--pull-turn', progress * 300 + 'deg');
-            }
-            indicator.classList.add('tracking');
-        },
-        { passive: false }
-    );
-    scroller.addEventListener(
-        'touchend',
-        async (e) => {
-            const run = ready && !busy && !e.touches.length;
-            if (dragging && e.cancelable) e.preventDefault();
-            reset();
-            if (!run) return;
-            busy = true;
-            if (headerPull) indicator.style.setProperty('--pull-gap', '76px');
-            indicator.classList.add('refreshing');
-            label.textContent = '새로고침 중';
-            layer?.style.setProperty('--rounding', '1');
-            layer?.classList.add('displaced');
-            layer?.style.setProperty('--pull-distance', 'calc(76px + env(safe-area-inset-top,0px))');
-            try {
-                await refresh();
-            } finally {
-                layer?.classList.remove('displaced');
-                layer?.style.removeProperty('--pull-distance');
-                indicator.classList.remove('refreshing');
-                busy = false;
-            }
-        },
-        { passive: false }
-    );
-    scroller.addEventListener('touchcancel', reset);
-    document.addEventListener('visibilitychange', reset);
-    window.addEventListener('pageshow', reset);
-    return true;
-}
-
-async function reloadPage() {
-    await new Promise((resolve) => setTimeout(resolve, 180));
-    location.reload();
-}
-
+// 로그인 배경 · 지도 핀이 서로 겹치지 않도록 배치하고 순차적으로 다시 표시한다.
 function animateLoginPins(layer) {
     const pins = [...layer.children];
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -344,7 +98,7 @@ function animateLoginPins(layer) {
         const box = card.getBoundingClientRect();
         const occupied = [],
             unplaced = [];
-        // Reserve existing positions first so a displaced pin cannot move its neighbors.
+        // 창 크기가 바뀌면 유지할 위치를 먼저 확보해 이동하는 핀이 주변 핀을 밀어내지 않도록 한다.
         for (const pin of pins) {
             const width = pin.offsetWidth,
                 height = pin.offsetHeight;
@@ -411,7 +165,7 @@ function animateLoginPins(layer) {
 
 if ($('#login')) {
     animateLoginPins($('.login-pins'));
-    // iOS pans the visual viewport independently when the keyboard appears.
+    // iOS에서 키보드가 화면을 밀어 올릴 때 실제로 보이는 영역에 로그인 폼을 맞춘다.
     const viewport = window.visualViewport;
     if (viewport) {
         const screen = $('#login-screen');
@@ -451,6 +205,7 @@ if ($('#login')) {
     }
     const form = $('#login');
     enablePullRefresh($('#login-screen'), reloadPage, true);
+    // 비밀번호 보기 버튼으로 입력값을 표시하거나 숨긴다.
     $('#reveal').onclick = (event) => {
         const show = form.elements.password.type === 'password';
         form.elements.password.type = show ? 'text' : 'password';
@@ -557,6 +312,7 @@ if ($('#login')) {
         if (wait?.until > Date.now() && wait.duration > 0 && wait.until - Date.now() <= wait.duration)
             showWait(wait, false);
     } catch {}
+    // 로그인 제출 · 인증 결과에 따라 지도로 이동하거나 입력 오류를 안내한다.
     form.onsubmit = async (event) => {
         event.preventDefault();
         const btn = form.querySelector('.primary');
@@ -565,7 +321,7 @@ if ($('#login')) {
         btn.textContent = '로그인 중…';
         $('[role=alert]').textContent = '';
         try {
-            await post('/rest/auth/login', new URLSearchParams(new FormData(form)));
+            await login({ username: form.elements.username.value, password: form.elements.password.value });
             btn.textContent = '✓ 로그인 완료';
             setTimeout(() => location.replace('/'), 300);
         } catch (error) {
