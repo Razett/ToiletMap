@@ -1,0 +1,53 @@
+/* 404 및 오프라인 안내 · 화면 중앙에 이미지와 문구를 배치한다. */
+.status-page {
+    display: grid;
+    place-items: center;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: max(32px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right))
+        max(32px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+    background: var(--wash);
+    text-align: center;
+    word-break: keep-all;
+}
+.status-page main {
+    width: min(100%, 26rem);
+    min-width: 0;
+}
+.status-art {
+    width: min(100%, clamp(176px, 54vw, 248px));
+    height: auto;
+    margin: 0 auto clamp(24px, 4vh, 36px);
+    color: var(--blue);
+}
+.status-page h1 {
+    font-size: clamp(21px, 5.5vw, 26px);
+    line-height: 1.35;
+}
+.status-page p {
+    margin-top: 10px;
+    letter-spacing: -0.02em;
+    line-height: 1.6;
+}
+/* 새로고침 버튼과 아이콘 */
+.status-page .primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    width: auto;
+    padding: 0 26px;
+    margin-top: clamp(26px, 4vh, 36px);
+    border-radius: 999px;
+}
+.status-page button svg {
+    width: 19px;
+    height: 19px;
+    margin: 0;
+    stroke-width: 2.2;
+}
+/* 화면 높이가 낮을 때의 여백 조정 */
+@media (max-height: 460px) {
+    .status-art { width: 148px; margin-bottom: 18px; }
+    .status-page .primary { margin-top: 20px; }
+}

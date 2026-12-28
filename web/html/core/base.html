@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(brand, styles)">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#f4f6fa">
+  <meta name="csrf" th:content="${_csrf.token}">
+  <!-- 홈 화면 설치 정보와 앱 아이콘 -->
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/asset/apple-icon-180x180.png?v=2">
+  <link rel="icon" href="/asset/favicon-32x32.png?v=2">
+  <title th:text="${brand}"></title>
+  <!-- 테마 전환 · 화면이 그려지기 전에 저장한 테마를 적용한다. -->
+  <script src="/js/core/theme.js"></script>
+  <link rel="stylesheet" href="/css/core/base.css">
+  <link rel="stylesheet" href="/css/core/layout.css">
+  <!-- 공통 스타일 다음에 페이지별 스타일을 불러온다. -->
+  <th:block th:replace="${styles}"></th:block>
+  <script type="module" src="/js/core/common.js"></script>
+</head>
+</html>

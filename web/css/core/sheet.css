@@ -1,0 +1,433 @@
+/* 바텀시트 · 검색창이 열려도 드래그 위치와 멈춘 높이를 유지한다. */
+.u336 #sheet,
+.u336 .sheet-shadow {
+    transition: opacity 0.2s ease, translate 0.28s cubic-bezier(0.22, 0.8, 0.26, 1);
+}
+.u336.search-keyboard #sheet,
+.u336.search-keyboard .sheet-shadow {
+    opacity: 0;
+    translate: 0 48px;
+    pointer-events: none;
+}
+.u336.search-keyboard .u336-dim {
+    visibility: hidden;
+}
+.sheet-shadow {
+    display: none;
+}
+.sheet-frame {
+    display: contents;
+}
+/* 바텀시트 본체와 상단 제목 영역 */
+#sheet {
+    position: absolute;
+    z-index: 2;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    border-radius: 26px 26px 0 0;
+    height: calc(100% - var(--top) - 74px);
+    transform: translate3d(0, 55%, 0);
+
+    padding: 0 var(--right) 0 var(--left);
+}
+.u336 #sheet > header {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+/* 목록 필터 · 메뉴 위치와 선택한 항목 표시 */
+.sheet-filter {
+    position: relative;
+    z-index: 3;
+    font-size: 14px;
+    white-space: nowrap;
+}
+#filter-menu {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 2px);
+    width: 174px;
+    padding: 5px;
+    border: 1px solid var(--line);
+    border-radius: 17px;
+    background: var(--paper);
+    box-shadow: var(--shadow);
+    transform-origin: top right;
+    animation: filter-open 0.15s ease-out;
+}
+#filter-menu.above {
+    top: auto;
+    bottom: calc(100% + 2px);
+    transform-origin: bottom right;
+}
+@keyframes filter-open {
+    from { opacity: 0; transform: scale(0.96); }
+}
+#filter-menu button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 0 12px;
+    border-radius: 12px;
+    font-weight: 400;
+    text-align: left;
+}
+#filter-menu button[aria-checked="true"] {
+    color: var(--blue);
+    font-weight: 700;
+}
+#filter-menu button[aria-checked="true"]::after {
+    content: '';
+    width: 12px;
+    height: 6px;
+    border: solid currentColor;
+    border-width: 0 0 2px 2px;
+    transform: translateY(-2px) rotate(-45deg);
+}
+:root:not(.pointer-focus) #filter-menu button:focus-visible, #filter-menu button:active {
+    background: var(--wash);
+    outline-offset: -2px;
+}
+@media (max-width: 350px) {
+    #heading { font-size: 18px; }
+    .sheet-filter { font-size: 13px; }
+}
+/* 바텀시트 높이에 따른 지도와 배경 처리 */
+.u336 .u336-map {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+}
+.u336 .u336-dim {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: #000;
+    opacity: 0;
+}
+.u336 #sheet::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    height: 30vh;
+    background: var(--paper);
+}
+/* 현 위치 버튼 · 시트 위 배치와 터치 상태 */
+#locate {
+    position: absolute;
+    right: var(--right);
+    top: -56px;
+    border-radius: 50%;
+}
+:root:not(.touch-input) #locate[aria-pressed="true"] {
+    box-shadow: 0 0 0 2px currentColor;
+}
+/* 바텀시트 높이를 조절하는 손잡이 */
+#handle {
+    width: 100%;
+    min-height: 44px;
+    display: block;
+    touch-action: none;
+    cursor: grab;
+    -webkit-tap-highlight-color: transparent;
+}
+#handle:active {
+    transform: none;
+    background: transparent;
+}
+#handle:before {
+    content: '';
+    display: block;
+    margin: auto;
+    width: 42px;
+    height: 5px;
+    background: var(--dim);
+    opacity: 0.45;
+    border-radius: 4px;
+    transition: width 0.14s, opacity 0.14s;
+}
+#handle:active:before {
+    width: 52px;
+    opacity: 0.75;
+}
+header {
+    height: 48px;
+    padding: 0 6px 4px;
+}
+header h1,
+header h2 {
+    font-size: 21px;
+}
+/* 목록 스크롤 영역과 더 보기 버튼, 조회 상태 안내 */
+#more {
+    font-size: 14px;
+}
+#feed {
+    height: calc(100% - 92px);
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding-bottom: calc(12px + var(--bottom));
+    scroll-padding-bottom: var(--bottom);
+}
+#more,
+#status {
+    width: 100%;
+    text-align: center;
+    padding: 16px;
+}
+/* 목록 선택 · 카드 한 행과 선택 배경 */
+.u336 .row {
+    position: relative;
+    overflow: hidden;
+    border-top: 1px solid var(--line);
+    padding: 4px 0;
+}
+.u336 .row-content {
+    position: relative;
+    z-index: 1;
+    background: var(--paper);
+    transform: translateX(var(--slide, 0px));
+    transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.u336 .selected .row-content {
+    background: var(--wash);
+    border-radius: 15px;
+}
+/* 목록 스와이프 · 카드를 가로로 밀어 뒤쪽 작업 버튼을 드러낸다. */
+.u336 .editable .row-content {
+    --edge-shadow: 5px 0 10px -5px rgb(25 40 65 / 25%);
+    transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), border-radius 0.18s;
+    touch-action: pan-y pinch-zoom;
+    user-select: none;
+    -webkit-user-select: none;
+}
+[data-theme='dark'] .u336 .editable .row-content {
+    --edge-shadow: 5px 0 10px -4px rgb(0 0 0 / 55%);
+}
+.u336 .editable .row-content::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 24px;
+    border-radius: 0 16px 16px 0;
+    box-shadow: var(--edge-shadow);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.18s;
+}
+.u336 .revealed .row-content,
+.u336 .row-content.sliding {
+    border-radius: 0 16px 16px 0;
+}
+.u336 .revealed .row-content::after,
+.u336 .row-content.sliding::after {
+    opacity: 1;
+}
+.u336 .row-content.sliding {
+    transition: border-radius 0.18s;
+}
+.u336 .revealed {
+    --slide: var(--action-offset, -152px);
+}
+.u336 .row:not(.revealed):not(:has(.sliding)) .row-actions {
+    visibility: hidden;
+    transition: visibility 0s 0.22s;
+}
+/* 목록 스와이프 · 신고 또는 수정·삭제 버튼의 위치와 크기 */
+.u336 .row-actions {
+    position: absolute;
+    right: 0;
+    top: 4px;
+    bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-right: 4px;
+}
+.u336 .row-actions button {
+    opacity: 0;
+    transform: scale(0.62);
+    transition: transform 0.16s ease-out, opacity 0.14s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    width: 64px;
+    height: 64px;
+    border-radius: 16px;
+    font-size: 13px;
+    line-height: 1.2;
+    color: #315ca9;
+    background: #eaf1ff;
+}
+/* 목록 스와이프 · 드래그 중이거나 버튼을 열고 닫을 때의 전환 효과 */
+.u336 .revealed .row-actions button {
+    opacity: 1;
+    transform: scale(1);
+    transition: transform 0.28s cubic-bezier(0.2, 0.85, 0.32, 1.22), opacity 0.16s;
+}
+.u336 .row:has(.sliding) .row-actions button {
+    opacity: 1;
+    transform: scale(0.85);
+    transition: none;
+}
+.u336 .row.actions-pending:not(.revealed) .row-actions {
+    visibility: visible;
+    transition: none;
+}
+.u336 .row:not(.revealed):not(:has(.sliding)):not(.actions-pending) .row-actions {
+    visibility: hidden;
+    transition: none;
+}
+.u336 .row.actions-pending .row-actions button {
+    opacity: 1;
+    transform: scale(0.85);
+    transition: none;
+}
+.u336 .row.actions-closing .row-actions button {
+    opacity: 1;
+    transform: scale(1);
+    transition: none;
+}
+.u336 .row.actions-static .row-actions button {
+    opacity: 1;
+    transform: scale(1);
+    transition: none;
+}
+.u336 .revealed .row-actions button:first-child {
+    transition-delay: 0.045s;
+}
+.u336 .row-actions button:active {
+    transform: scale(1);
+    transition: background-color 0.14s;
+}
+.u336 .row-actions svg {
+    margin: 0;
+    width: 21px;
+    height: 21px;
+    stroke-width: 1.65;
+}
+.u336 .row-actions button:last-child {
+    color: #b03b46;
+    background: #ffedef;
+}
+[data-theme='dark'] .u336 .row-actions button {
+    color: #adcbff;
+    background: #283447;
+}
+[data-theme='dark'] .u336 .row-actions button:last-child {
+    color: #ffafb6;
+    background: #442c30;
+}
+.u336 .row :focus-visible {
+    outline-offset: -3px;
+}
+/* 목록 카드 · 장소명과 거리, 선택 시 펼쳐지는 상세 정보 */
+.pick {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 10px;
+    text-align: left;
+    width: 100%;
+    padding: 13px 10px;
+    font-weight: 400;
+}
+.place-heading strong {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.row.selected:has(.detail:not([hidden])) .place-heading strong {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    overflow: visible;
+    text-overflow: clip;
+}
+.pick small,
+.detail {
+    overflow-wrap: anywhere;
+}
+.pick small {
+    grid-column: 1/-1;
+}
+.pick b {
+    white-space: nowrap;
+    font-weight: 400;
+    color: var(--dim);
+    font-size: 14px;
+}
+.place-heading {
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+    min-width: 0;
+}
+.u336 .row.selected {
+    border-color: transparent;
+}
+.detail {
+    padding: 0 10px 10px;
+    font-size: 14px;
+    white-space: pre-wrap;
+}
+.action {
+    padding: 0 14px;
+    background: var(--paper);
+}
+/* 길찾기 · 선택한 카드의 메모 아래에 아이콘과 버튼을 배치한다. */
+.row-content:has(.directions:not([hidden])) {
+    padding-bottom: 10px;
+}
+.row-content .directions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: calc(100% - 20px);
+    margin: 0 10px;
+    background: var(--paper);
+    color: var(--blue);
+    font-size: 14px;
+}
+.directions svg {
+    margin: 0;
+    width: 19px;
+    height: 19px;
+}
+/* 목록을 불러오는 동안 표시하는 자리 표시자와 밝기 변화 */
+#skeleton {
+    animation: pulse-rows 1.25s ease-in-out infinite alternate;
+}
+#skeleton div {
+    height: 110px;
+    border-top: 1px solid var(--line);
+    background: linear-gradient(var(--line) 0 0) 10px 18px / 42% 16px,
+        linear-gradient(var(--line) 0 0) right 10px top 18px / 13% 15px,
+        linear-gradient(var(--line) 0 0) 10px 46px / 70% 12px,
+        linear-gradient(var(--line) 0 0) 10px 72px / 32% 14px;
+    background-repeat: no-repeat;
+}
+#skeleton div:nth-child(2) {
+    background-size: 55% 16px, 12% 15px, 64% 12px, 44% 14px;
+}
+@keyframes pulse-rows {
+    from {
+        opacity: 0.52;
+    }
+    to {
+        opacity: 1;
+    }
+}
+#feed[aria-busy='true'] #status {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    padding: 0;
+}

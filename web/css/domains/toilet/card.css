@@ -1,0 +1,81 @@
+/* 목록 필터 · 화장실 필터 버튼과 메뉴 화살표 */
+#toilet-filter:active {
+    background-color: var(--wash);
+    transition-duration: 0.08s, 0s;
+}
+#toilet-filter {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding-inline: 10px;
+    margin-inline: -10px;
+    color: var(--dim);
+}
+#toilet-filter:not([value="ALL"]), #toilet-filter[aria-expanded="true"] {
+    color: var(--blue);
+}
+#toilet-filter svg {
+    margin: 0;
+    width: 16px;
+    height: 16px;
+    stroke-width: 2.4;
+    transition: transform 0.16s ease-out;
+}
+#toilet-filter[aria-expanded="true"] svg {
+    transform: rotate(180deg);
+}
+/* 목록 카드 · 남녀 화장실 출입 정보 */
+.codes {
+    grid-column: 1/-1;
+}
+.codes {
+    font-size: 14px;
+    color: var(--blue);
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 5px;
+    font-weight: 700;
+}
+/* 장소명 옆 별점과 별 아이콘 */
+.place-heading .rating, #cluster-options .rating {
+    display: inline-flex;
+    align-items: center;
+    vertical-align: middle;
+    gap: 3px;
+    flex: none;
+    align-self: center;
+    white-space: nowrap;
+    color: var(--dim);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+.rating svg {
+    width: 14px;
+    height: 14px;
+    margin: 0;
+    fill: currentColor;
+    stroke-width: 1.2;
+    color: #bf7800;
+}
+[data-theme='dark'] .rating svg {
+    color: #ffc65c;
+}
+/* 주소 옆 층수와 휴지 비치 아이콘 */
+.pick .floor {
+    white-space: nowrap;
+    color: var(--dim);
+    font-weight: 400;
+}
+.place-heading .paper-icon {
+    flex: none;
+    align-self: center;
+    color: var(--dim);
+}
+.place-heading .paper-icon svg {
+    width: 16px;
+    height: 16px;
+}

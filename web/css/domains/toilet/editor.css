@@ -1,0 +1,405 @@
+/* 화장실 등록·수정 · 창 닫기 버튼과 입력 영역 */
+#close svg {
+    width: 19px;
+    height: 19px;
+    stroke-width: 1.6;
+}
+#add, #report-form {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+#close, #close-reports {
+    color: var(--dim);
+    margin-right: -8px;
+}
+#address {
+    font-size: 14px;
+}
+#add .editor-section {
+    margin-top: 16px;
+}
+.editor-section {
+    min-width: 0;
+}
+.editor-section + .editor-section {
+    border-top: 1px solid var(--line);
+    padding-top: 10px;
+}
+.editor-heading,
+.switch-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 44px;
+}
+.editor-heading {
+    justify-content: space-between;
+}
+.editor-heading h3 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: var(--ink);
+}
+/* 부가 정보 · 층수, 평점, 휴지 비치 여부와 메모 배치 */
+.extra-fields {
+    --control-width: min(200px, calc(100% - 84px));
+    --value-width: 44px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 10px;
+    margin-top: 6px;
+}
+.extra-fields .memo-field {
+    padding-top: 7px;
+}
+.extra-fields textarea {
+    margin-top: 8px;
+}
+/* 남녀 화장실 출입 정보 입력란 */
+.access-fields {
+    --access-height: 50px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 4px;
+}
+#add .access-fields > input {
+    height: var(--access-height);
+    flex: 1;
+    min-width: 0;
+    margin-top: 0;
+}
+#add .access-fields > input:disabled {
+    opacity: 1;
+    color: var(--dim);
+    -webkit-text-fill-color: currentColor;
+    cursor: not-allowed;
+}
+#add .access-fields > input:disabled::placeholder {
+    opacity: 0.55;
+}
+/* 출입 방식 · 비밀번호와 열쇠 필요 사이를 이동하는 선택 표시 */
+.access-segments {
+    --tile: calc(var(--access-height) - 6px);
+    position: relative;
+    flex: none;
+    display: flex;
+    height: var(--access-height);
+    padding: 2px;
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    background: var(--wash);
+}
+.access-segments::before {
+    content: '';
+    position: absolute;
+    inset: 2px auto auto 2px;
+    width: var(--tile);
+    height: var(--tile);
+    border-radius: 10px;
+    background: var(--paper);
+    transform: scale(var(--tile-scale, 1));
+    box-shadow: 0 1px 2px #1017291a;
+    transition: transform 220ms cubic-bezier(.22, 1, .36, 1);
+}
+.access-segments:has(input[value="true"]:checked)::before {
+    transform: translateX(100%) scale(var(--tile-scale, 1));
+}
+.access-segments label {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: var(--tile);
+    height: var(--tile);
+    border-radius: 10px;
+    color: var(--dim);
+    cursor: pointer;
+    transition: color 150ms ease-out;
+}
+.access-segments label:has(:checked) {
+    color: var(--blue);
+}
+.access-segments label:has(:focus-visible) {
+    outline: 2px solid var(--blue);
+}
+.access-segments svg {
+    margin: 0;
+    width: 21px;
+    height: 21px;
+    transition: transform 150ms ease-out;
+}
+.access-segments label:active svg {
+    transform: scale(.9);
+}
+.access-segments input[type="radio"] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+/* 남녀 출입 정보 통일 및 휴지 비치 스위치 */
+.switch-row {
+    cursor: pointer;
+}
+.switch-track {
+    --thumb-size: 24px;
+    --travel: 20px;
+    --position: 0px;
+    --thumb-scale: 1;
+    --slide: 220ms cubic-bezier(.22, 1, .36, 1);
+    position: relative;
+    display: grid;
+    flex: none;
+    padding: 7px 5px;
+    cursor: pointer;
+}
+#add #paper-label .switch-track {
+    margin-left: auto;
+}
+.floor-field,
+.rating-field {
+    display: grid;
+    grid-template-columns: 1fr min(186px, calc(100% - 44px));
+    align-items: center;
+    min-height: 44px;
+    white-space: nowrap;
+}
+/* 층수 조절 · 숫자 입력란과 한 층씩 이동하는 버튼 */
+.floor-stepper {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    align-items: center;
+    border-radius: 14px;
+    background: var(--wash);
+    box-shadow: inset 0 0 0 1px var(--line);
+}
+.floor-stepper button {
+    color: var(--blue);
+}
+.floor-stepper button:disabled {
+    cursor: default;
+    color: var(--dim);
+    opacity: 0.45;
+}
+.floor-stepper button:active:not(:disabled) {
+    background: var(--line);
+}
+.floor-stepper svg {
+    width: 18px;
+    height: 18px;
+    stroke-width: 2.2;
+}
+#add .floor-field input {
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    appearance: textfield;
+}
+#add .floor-field input::-webkit-inner-spin-button,
+#add .floor-field input::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+#add .floor-field input::placeholder {
+    font-size: 14px;
+}
+/* 별점 슬라이더 · 선택한 점수만큼 별을 채운다. */
+.rating-field {
+    grid-template-columns: 1fr var(--value-width) calc(var(--control-width) - var(--value-width) - 6px);
+    column-gap: 6px;
+}
+#rating-value {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    font-size: 14px;
+    color: var(--dim);
+}
+.star-slider {
+    position: relative;
+    min-width: 0;
+}
+.star-slider span {
+    display: block;
+    height: 44px;
+    --star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-1 -1 26 26'%3E%3Cpath d='M12 2 15.1 8.4 22.1 9.4 17 14.4 18.2 21.4 12 18 5.8 21.4 7 14.4 1.9 9.4 8.9 8.4Z' stroke='black' stroke-width='1.2' stroke-linejoin='round'/%3E%3C/svg%3E");
+    -webkit-mask: var(--star) left center / 20% 100% repeat-x;
+    mask: var(--star) left center / 20% 100% repeat-x;
+    background: linear-gradient(90deg, #e59b15 var(--fill), var(--track) var(--fill));
+
+    pointer-events: none;
+}
+#add #score {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    opacity: 0;
+    cursor: ew-resize;
+    touch-action: pan-y;
+}
+.star-slider:has(:focus-visible) {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+    border-radius: 10px;
+}
+/* 편집창의 기본 및 다크 모드 색상 */
+#add {
+    --control-edge: #8491a4;
+    --track: #d3d8e0;
+    --thumb: white;
+    --checked: var(--button);
+    --check: white;
+}
+[data-theme='dark'] #add {
+    --control-edge: #898989;
+    --track: #545454;
+    --thumb: #dedede;
+    --checked: #91b9ff;
+    --check: #132137;
+}
+#add input[type='checkbox'] {
+    appearance: none;
+    -webkit-appearance: none;
+    margin: 0;
+    width: 20px;
+    height: 20px;
+    border: 1.5px solid var(--control-edge);
+    border-radius: 6px;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    background: var(--wash);
+    transition: background-color 0.16s, border-color 0.16s;
+}
+#add input[type='checkbox']:checked {
+    background: var(--checked);
+    border-color: var(--checked);
+}
+#add input[role='switch'] {
+    width: calc(var(--thumb-size) + var(--travel) + 6px);
+    height: calc(var(--thumb-size) + 6px);
+    border: 0;
+    border-radius: 16px;
+    background: var(--track);
+}
+/* 스위치 바탕색은 유지하고 움직이는 부분에만 빛이 반사되는 효과를 준다. */
+@media not all and (prefers-reduced-transparency: reduce) {
+    [data-glass] #add .access-segments::before {
+        background:
+            radial-gradient(ellipse 80% 55% at 12% 0%, var(--glass-top), transparent),
+            radial-gradient(ellipse 70% 48% at 96% 100%, var(--glass-bottom), transparent),
+            color-mix(in srgb, var(--paper) 84%, transparent);
+        box-shadow: inset 0 1px 0 var(--glass-top), inset 0 -1px 1px #10172912,
+                    0 1px 3px #10172926, 0 3px 7px #10172912;
+        transition: transform 260ms cubic-bezier(.22, 1, .36, 1);
+    }
+}
+#add :is(.access-segments, .switch-track) {
+    touch-action: pan-y pinch-zoom;
+    user-select: none;
+    -webkit-user-select: none;
+}
+/* 눈에 보이는 스위치는 50 × 30px이고 주변 여백을 포함한 터치 영역은 60 × 44px이다. */
+#add .switch-track::after {
+    content: '';
+    position: absolute;
+    inset: 10px auto auto 8px;
+    width: var(--thumb-size);
+    height: var(--thumb-size);
+    border-radius: 50%;
+    background: var(--thumb);
+    box-shadow: 0 1px 3px #0003;
+    transform: translateX(var(--position)) scale(var(--thumb-scale));
+    transition: transform var(--slide), background-color 150ms, box-shadow 150ms;
+}
+#add .switch-track:has(:checked) {
+    --position: var(--travel);
+}
+#add .switch-track:has(:checked)::after {
+    background: var(--check);
+}
+/* 스위치와 출입 방식 선택 버튼을 드래그하는 동안의 움직임 */
+#add .switch-track.dragging {
+    --position: var(--drag-x);
+    --split: calc(15px + var(--drag-x));
+}
+#add .switch-track.dragging input,
+#add .switch-track.dragging::before {
+    background: linear-gradient(to right, var(--checked) calc(var(--split) - 3px), var(--track) calc(var(--split) + 3px));
+}
+#add .switch-track::after,
+#add .access-segments::before {
+    pointer-events: none;
+}
+#add .switch-track.dragging::after {
+    transition: none;
+}
+#add .access-segments.dragging::before {
+    transform: translateX(var(--drag-x)) scale(var(--tile-scale, 1));
+    transition: none;
+}
+/* 누를 때는 바탕을 바로 드러내고 손을 떼면 채움색을 서서히 복원한다. */
+@media not all and (prefers-reduced-transparency: reduce) {
+    /* 스위치 손잡이 안에만 필터를 적용한 바탕을 보여 주고 테두리로 아래쪽 원본을 가린다. */
+    [data-glass] #add .switch-track::before {
+        content: '';
+        position: absolute;
+        inset: 7px 5px;
+        z-index: 1;
+        pointer-events: none;
+        visibility: hidden;
+        border-radius: 16px;
+        background-color: var(--track);
+        box-shadow: 0 0 0 16px var(--paper);
+        filter: blur(4px) saturate(130%);
+        clip-path: circle(calc(var(--thumb-size) * var(--thumb-scale) / 2) at calc(15px + var(--position)) 50%);
+        transition: clip-path var(--slide), background-color 160ms;
+    }
+    [data-glass] #add .switch-track:has(:checked)::before {
+        background-color: var(--checked);
+    }
+    [data-glass] #add .switch-track.engaged::before {
+        visibility: visible;
+    }
+    [data-glass] #add .switch-track.engaged::after {
+        transition: transform var(--slide), box-shadow 100ms;
+    }
+    [data-glass] #add .switch-track.dragging::before,
+    [data-glass] #add .switch-track.engaged.dragging::after {
+        transition: none;
+    }
+    [data-glass] #add .access-segments.engaged::before {
+        -webkit-backdrop-filter: blur(2.4px) saturate(165%);
+        backdrop-filter: blur(2.4px) saturate(165%);
+    }
+    [data-glass] #add .switch-track.engaged::after,
+    [data-glass] #add .access-segments.engaged::before {
+        z-index: 1;
+        background-color: transparent;
+        background-image:
+            radial-gradient(ellipse 70% 38% at 22% 0%, #ffffffb8, transparent),
+            linear-gradient(145deg, #ffffff21, transparent 42% 68%, #ffffff42);
+        box-shadow: inset 0 1px 1px #ffffffe0, inset 0 0 0 1px #ffffff70,
+                    inset 0 -2px 4px #10172924, 0 2px 7px #10172940;
+    }
+}
+@media (prefers-reduced-motion: no-preference) {
+    #add .switch-track.engaged {
+        --thumb-scale: 1.35;
+    }
+    #add .access-segments.engaged::before {
+        --tile-scale: 1.06;
+    }
+}

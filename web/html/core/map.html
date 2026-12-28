@@ -1,0 +1,49 @@
+<th:block th:fragment="surface(label)">
+  <!-- 지도 표시 영역 · 지도 SDK가 타일과 마커를 그리는 위치 -->
+  <div class="u336-map"><main class="u381" id="map" th:attr="aria-label=${label}"></main><div class="u336-dim"></div></div>
+</th:block>
+
+<th:block th:fragment="clusters">
+  <!-- 마커 선택 · 겹친 장소 중 하나를 고르는 창 -->
+  <dialog class="u381" id="cluster-places" aria-labelledby="cluster-heading">
+    <header><h2 id="cluster-heading">가까운 장소</h2>
+      <form method="dialog"><button aria-label="닫기"><svg viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button></form>
+    </header>
+    <div id="cluster-options" class="modal-body"></div>
+  </dialog>
+</th:block>
+
+<th:block th:fragment="directions">
+  <!-- 길찾기 · 선택한 카드 하단에만 버튼을 배치한다. -->
+  <template id="directions-button">
+    <button type="button" class="directions" aria-haspopup="dialog" aria-controls="directions">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 22 12 12 22 2 12Z M9 15v-3a1 1 0 0 1 1-1h5m-2.5-2.5L15 11l-2.5 2.5"/></svg>
+      길찾기
+    </button>
+  </template>
+  <!-- 길찾기 · 앱 아이콘과 서비스 이름을 하나의 버튼으로 표시한다. -->
+  <dialog id="directions" aria-label="길찾기 지도 선택" closedby="any">
+    <a id="route-naver" target="_blank" rel="noopener noreferrer">
+      <img src="/asset/route-naver.png" alt="" width="52" height="52">네이버 지도
+    </a>
+    <a id="route-kakao" target="_blank" rel="noopener noreferrer">
+      <img src="/asset/route-kakao.png" alt="" width="52" height="52">카카오맵
+    </a>
+    <a id="route-google" target="_blank" rel="noopener noreferrer">
+      <img src="/asset/route-google.png" alt="" width="52" height="52">구글 지도
+    </a>
+    <p id="route-status" role="status"></p>
+    <form method="dialog"><button type="submit">닫기</button></form>
+  </dialog>
+</th:block>
+
+<th:block th:fragment="feedback">
+  <!-- 작업 결과 알림과 지도 인증 오류 안내 -->
+  <div id="toast" role="status"></div>
+  <p id="map-error" role="status" hidden>지도 인증에 실패했습니다. 장소 검색과 목록은 계속 이용할 수 있습니다.</p>
+</th:block>
+
+<th:block th:fragment="sdk">
+  <!-- 네이버 지도 SDK 로드 -->
+  <script defer th:src="@{https://oapi.map.naver.com/openapi/v3/maps.js(ncpKeyId=${@environment.getProperty('naver.maps.key-id', 'rkzrjlm2t4')})}"></script>
+</th:block>

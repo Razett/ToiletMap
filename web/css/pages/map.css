@@ -1,0 +1,71 @@
+/* 모바일 목록 하단을 안전 영역에 맞춰 흐리게 처리한다. */
+@media (max-width: 759.98px) {
+    #feed {
+        mask-image: linear-gradient(to top, transparent 0, #000 var(--bottom));
+        -webkit-mask-image: linear-gradient(to top, transparent 0, #000 var(--bottom));
+    }
+}
+/* 넓은 화면에서는 검색창과 목록을 왼쪽에 배치한다. */
+@media (min-width: 760px) {
+    .u336 .u027 {
+        width: 440px;
+        right: auto;
+    }
+    .u336 .u336-dim {
+        display: none;
+    }
+    /* 현 위치 버튼에 지도 배경이 비치도록 바깥 틀에 필터를 적용하지 않는다. */
+    .u336 .sheet-shadow,
+    .u336 .sheet-frame {
+        --sheet-top: calc(var(--top) + 132px);
+        display: block;
+        position: absolute;
+        z-index: 2;
+        inset: 0 auto var(--bottom) var(--left);
+        width: 440px;
+        pointer-events: none;
+    }
+    .u336 .sheet-shadow {
+        top: var(--sheet-top);
+        border-radius: 26px 26px 24px 24px;
+        box-shadow: var(--shadow);
+    }
+    .u336 .sheet-frame {
+        overflow: clip;
+        border-radius: 0 0 24px 24px;
+    }
+    #map-error {
+        left: calc(50% + 220px);
+        width: min(360px, 100% - 500px);
+    }
+    #sheet {
+        box-shadow: none;
+        pointer-events: auto;
+        height: calc(100% - var(--sheet-top));
+    }
+}
+@media (max-width: 359px) {
+    .u027 > strong {
+        font-size: 16px;
+    }
+}
+/* 마우스를 올렸을 때의 표시 */
+@media (hover: hover) and (pointer: fine) and (display-mode: browser) {
+    :where(html:not(.standalone, .touch-input)) .pick:hover,
+    :where(html:not(.standalone, .touch-input)) #filter-menu button:hover {
+        background: var(--wash);
+    }
+    :where(html:not(.standalone, .touch-input)) .u027 .u027-pop :is(li, button):hover {
+        background: color-mix(in srgb, var(--ink) 10%, transparent);
+    }
+    :where(html:not(.standalone, .touch-input)) :is(.u027-nav button, .u027 #find, .u027 #cancel, #locate):hover::before {
+        opacity: 0.08;
+    }
+}
+/* 움직임 줄이기 설정에 따른 전환 효과 조정 */
+@media (prefers-reduced-motion: reduce) {
+    :is(.u027-nav button, .u027 #find, .u027 #cancel, #locate):enabled:active svg {
+        transform: none;
+    }
+    .u027::before { transition: none; }
+}
