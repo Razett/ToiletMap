@@ -9,7 +9,7 @@ function applyTheme(mode) {
     const dark = mode.startsWith('dark');
     root.dataset.theme = dark ? 'dark' : 'light';
     root.toggleAttribute('data-glass', mode.endsWith('-glass'));
-    document.querySelector('meta[name="theme-color"]').content = dark ? '#242424' : '#f4f6fa';
+    document.querySelector('meta[name="theme-color"]').content = dark ? '#19191a' : '#f4f6fa';
 
     const button = document.querySelector('.theme');
     if (!button) return;

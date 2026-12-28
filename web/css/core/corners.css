@@ -1,0 +1,80 @@
+/* 기본 반경은 컴포넌트 CSS에 둔다. 연속 곡선을 지원할 때만 반경을 넓힌다. */
+@supports (corner-shape: superellipse(1.4)) {
+    /* 기존 원호의 둥근 정도를 유지하면서 직선에서 곡선으로 부드럽게 연결한다. */
+    :root { --surface-corner: superellipse(1.45); }
+
+    /* 지도 SDK의 컨트롤, 원형 버튼, 스위치와 캡슐은 대상에서 제외한다. */
+    :is(.login .card, .login button, dialog, dialog > header button, #toast,
+        #refresh-hint, .pull-demo, .u027-pop, .u027 li, #filter-menu, #filter-menu button,
+        #sheet, .sheet-frame, .sheet-shadow, .row-content, .row-actions button, .pick,
+        .directions, #toilet-filter, #report-note, .report-row, .floor-stepper,
+        .floor-stepper button, .access-segments, .access-segments label, .star-slider,
+        #directions img, #add input:not([role='switch'], [type='radio'], [type='range']),
+        #login input, #report-form textarea),
+    :root:not([data-glass]) :is(.u027, .u027-nav button, #search, #find, #cancel,
+        .modal-actions button, #directions a, #directions button),
+    .access-segments::before {
+        corner-shape: var(--surface-corner);
+    }
+
+    /* 배경, 반사광, 스크롤 클리핑과 그림자도 본체의 곡선을 따른다. */
+    .u027::before, .u027::after, .u027-nav button::before, #find::before,
+    #cancel::before, #cancel::after, .u027-pop::after, .u027-scroll,
+    #sheet::before, .sheet-rim, .sheet-frame::after, .u336-dim,
+    .u336 .editable .row-content::after {
+        corner-shape: inherit;
+    }
+
+    .login .card { border-radius: 36px; }
+    .login button, dialog > header button, .floor-stepper, .floor-stepper button,
+    #report-note, #toilet-filter, .directions,
+    :root:not([data-glass]) :is(.modal-actions button, #directions a, #directions button,
+        .u027-nav button, #search, #find) { border-radius: 19px; }
+    #login input, #add .access-fields > input, #report-form textarea,
+    .access-segments { border-radius: 18px; }
+    .access-segments::before, .access-segments label, .report-row,
+    .star-slider:has(:focus-visible) { border-radius: 14px; }
+    #add input[type='checkbox']:not([role='switch']) { border-radius: 8px; }
+
+    dialog, #directions { border-radius: 36px; }
+    [data-glass] dialog:not(#directions) {
+        border-radius: calc(var(--action-height) / 2 + var(--action-inset) + 10px);
+    }
+    [data-glass] #directions { border-radius: 44px; }
+    #directions img { border-radius: 10px; }
+
+    :root:not([data-glass]) .u027, .u027-pop { border-radius: 28px; }
+    #refresh-hint, #filter-menu { border-radius: 24px; }
+    #filter-menu button, .u027 li { border-radius: 16px; }
+    #toast:not(:empty), .pull-demo, .u336 .row-actions button { border-radius: 22px; }
+    .u336 .row-content, .row-content > .pick { border-radius: 20px; }
+    .u336 .revealed .row-content, .u336 .row-content.sliding,
+    .u336 .editable .row-content::after { border-radius: 0 20px 20px 0; }
+
+    /* 항상 보이는 하단은 프레임, 위쪽은 이동하는 시트가 그린다. */
+    @media (max-width: 759.98px) {
+        /* 최소화할 때 네 모서리가 모두 원호(superellipse(1))에 도달하도록 한다. */
+        .u336 .sheet-frame, .u336 .sheet-shadow {
+            --sheet-arc: superellipse(calc(1.4 - .4 * var(--sheet-collapse, 0)));
+            --surface-corner: var(--sheet-arc);
+            --curve: 42px;
+        }
+        .standalone .u336 :is(.sheet-frame, .sheet-shadow) {
+            --lower-arc: superellipse(calc(1.2 - .2 * var(--sheet-collapse, 0)));
+            --surface-corner: var(--sheet-arc) var(--sheet-arc) var(--lower-arc) var(--lower-arc);
+            --lower-curve: max(var(--curve), min(66px, calc(env(safe-area-inset-bottom, 0px) * 1.95)));
+        }
+    }
+    @media (min-width: 760px) {
+        .u336 .sheet-frame, .u336 .sheet-shadow {
+            --sheet-upper: 36px;
+            --sheet-lower: 33px;
+        }
+        .u336 .sheet-shadow {
+            border-radius: var(--sheet-upper) var(--sheet-upper) var(--sheet-lower) var(--sheet-lower);
+        }
+        .u336 .sheet-frame { border-radius: 0 0 var(--sheet-lower) var(--sheet-lower); }
+        #sheet { border-radius: var(--sheet-upper) var(--sheet-upper) 0 0; }
+        [data-glass] .sheet-frame::after { height: var(--sheet-lower); }
+    }
+}

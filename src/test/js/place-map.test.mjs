@@ -160,3 +160,26 @@ test('카카오맵 모바일 웹은 위치 권한과 관계없이 HTTPS로 도�
         assert.equal(web.search, new URL(kakaoApp).search);
     }
 });
+
+test('먼 장소를 선택하면 중간 좌표를 거치지 않고 도착 배율의 시트 여백을 반영한다', () => {
+    const coord = (lat, lng) => ({ lat: () => lat, lng: () => lng });
+    for (const zoom of [17, 19]) {
+        const calls = [];
+        const map = {
+            getZoom: () => zoom, getCenter: () => coord(37, 127),
+            getSize: () => ({ width: 390, height: 844 }),
+            getProjection: () => ({
+                fromCoordToOffset: p => new Point(p.lng() * 10000, -p.lat() * 10000),
+                fromOffsetToCoord: p => coord(-p.y / 10000, p.x / 10000),
+            }),
+            setZoom: (z, animate) => calls.push([z, animate]),
+            setCenter: p => calls.push([p.lat(), p.lng()]),
+        };
+        const camera = createCamera({
+            map, maps: { Point }, point: p => coord(p.lat, p.lng), reduced: { matches: false },
+            container: {}, getOffset: () => [0, 120],
+        });
+        camera.pan({ lat: 36, lng: 128 }, true, true);
+        assert.deepEqual(calls, zoom < 18 ? [[18, false], [35.994, 128]] : [[35.988, 128]]);
+    }
+});

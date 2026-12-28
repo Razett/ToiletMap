@@ -18,7 +18,7 @@
     width: min(100%, clamp(176px, 54vw, 248px));
     height: auto;
     margin: 0 auto clamp(24px, 4vh, 36px);
-    color: var(--blue);
+    color: var(--button);
 }
 .status-page h1 {
     font-size: clamp(21px, 5.5vw, 26px);

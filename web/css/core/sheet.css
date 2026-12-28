@@ -1,16 +1,28 @@
 /* 바텀시트 · 검색창이 열려도 드래그 위치와 멈춘 높이를 유지한다. */
 .u336 #sheet,
 .u336 .sheet-shadow {
-    transition: opacity 0.2s ease, translate 0.28s cubic-bezier(0.22, 0.8, 0.26, 1);
+    transition: translate 0.28s cubic-bezier(0.22, 0.8, 0.26, 1);
 }
 .u336.search-keyboard #sheet,
 .u336.search-keyboard .sheet-shadow {
-    opacity: 0;
+    visibility: hidden;
     translate: 0 48px;
     pointer-events: none;
 }
 .u336.search-keyboard .u336-dim {
     visibility: hidden;
+}
+/* 복귀 중에는 불투명한 표면으로 지도를 가리고 이동이 끝나면 블러를 드러낸다. */
+[data-glass] .u336.search-keyboard #sheet::before {
+    background-color: var(--paper);
+}
+@media (prefers-reduced-motion: no-preference) {
+    [data-glass] .u336:not(.search-keyboard) #sheet::before {
+        transition: background-color 360ms ease-in-out 280ms;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .u336 #sheet, .u336 .sheet-shadow { transition: none; }
 }
 .sheet-shadow {
     display: none;
@@ -35,6 +47,16 @@
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
+}
+@media (max-width: 759.98px) {
+    /* 접힌 캡슐에서도 제목과 필터는 같은 높이와 좌우 여백을 유지한다. */
+    #sheet > header {
+        justify-content: space-between;
+        padding-inline: calc(6px + 5px * var(--sheet-collapse, 0));
+        position: relative;
+        top: calc(-4px * var(--sheet-collapse, 0));
+    }
+    #sheet > #feed { opacity: calc(1 - var(--sheet-collapse, 0)); }
 }
 /* 목록 필터 · 메뉴 위치와 선택한 항목 표시 */
 .sheet-filter {
@@ -104,7 +126,19 @@
     position: absolute;
     inset: 0;
     pointer-events: none;
+    /* 화면 크기의 고정 레이어에서 투명도만 변경한다. */
+    z-index: 1;
     background: #000;
+    opacity: 0;
+}
+.sheet-solid {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    border-radius: inherit;
+    corner-shape: inherit;
+    background: var(--paper);
     opacity: 0;
 }
 .u336 #sheet::after {
@@ -189,18 +223,18 @@ header h2 {
 .u336 .row-content {
     position: relative;
     z-index: 1;
+    border-radius: 15px;
     background: var(--paper);
     transform: translateX(var(--slide, 0px));
-    transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.16s;
 }
 .u336 .selected .row-content {
     background: var(--wash);
-    border-radius: 15px;
 }
 /* 목록 스와이프 · 카드를 가로로 밀어 뒤쪽 작업 버튼을 드러낸다. */
 .u336 .editable .row-content {
     --edge-shadow: 5px 0 10px -5px rgb(25 40 65 / 25%);
-    transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), border-radius 0.18s;
+    transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), border-radius 0.18s, background-color 0.16s;
     touch-action: pan-y pinch-zoom;
     user-select: none;
     -webkit-user-select: none;
@@ -316,11 +350,15 @@ header h2 {
     color: #b03b46;
     background: #ffedef;
 }
-[data-theme='dark'] .u336 .row-actions button {
-    color: #adcbff;
-    background: #283447;
+[data-theme='dark'] .u336 .row-actions button:not(.report-action) {
+    --action-color: var(--blue);
+    color: color-mix(in srgb, var(--action-color) 82%, white);
+    background: color-mix(in srgb, var(--action-color) 12%, #292929);
 }
-[data-theme='dark'] .u336 .row-actions button:last-child {
+[data-theme='dark'] .u336 .row-actions button:nth-child(2):not(.report-action) {
+    --action-color: var(--error);
+}
+[data-theme='dark'] .u336 .row-actions .report-action {
     color: #ffafb6;
     background: #442c30;
 }
@@ -328,6 +366,17 @@ header h2 {
     outline-offset: -3px;
 }
 /* 목록 카드 · 장소명과 거리, 선택 시 펼쳐지는 상세 정보 */
+.row-content > .pick {
+    transform: none;
+    -webkit-tap-highlight-color: transparent;
+}
+.row-content:has(> .pick:focus-visible) {
+    outline: 2px solid var(--blue);
+    outline-offset: -2px;
+}
+.row-content > .pick:focus-visible {
+    outline: none;
+}
 .pick {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -381,8 +430,21 @@ header h2 {
     background: var(--paper);
 }
 /* 길찾기 · 선택한 카드의 메모 아래에 아이콘과 버튼을 배치한다. */
-.row-content:has(.directions:not([hidden])) {
-    padding-bottom: 10px;
+.row-extra {
+    display: grid;
+    grid-template-rows: 0fr;
+}
+.selected .row-extra {
+    grid-template-rows: 1fr;
+}
+.row-clip {
+    min-height: 0;
+    overflow: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .row-extra {
+        transition: grid-template-rows 220ms cubic-bezier(.22, .8, .26, 1);
+    }
 }
 .row-content .directions {
     display: flex;
@@ -390,7 +452,7 @@ header h2 {
     justify-content: center;
     gap: 6px;
     width: calc(100% - 20px);
-    margin: 0 10px;
+    margin: 0 10px 10px;
     background: var(--paper);
     color: var(--blue);
     font-size: 14px;

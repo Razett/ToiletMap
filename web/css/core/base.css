@@ -22,13 +22,17 @@
     --button: #2158dc;
     --error: #bd3543;
     --shadow: 0 8px 36px #18284420, 0 2px 6px #1828440d;
+    --glass-edge-color: rgb(62 66 72 / 24%);
     --glass-tint: #ffffff52;
     --search-tint: rgb(255 255 255 / 50%);
-    --results-tint: rgb(255 255 255 / 60%);
     --search-chip: rgb(0 0 0 / 7%);
     --chip-edge: rgb(0 0 0 / 10%);
     --locate-tint: rgb(255 255 255 / 45%);
     --glass-top: #ffffffad;
+    --glass-rim-top: inset 0 1px 1px -0.5px var(--glass-top);
+    --glass-rim-bottom: inset 0 -1px 1px -0.5px color-mix(in srgb, var(--glass-bottom) 65%, transparent);
+    --glass-hairline: 0 0 0 0.5px var(--glass-edge-color);
+    --glass-surface-shadow: var(--glass-rim-top), var(--glass-rim-bottom), var(--glass-hairline), var(--shadow);
     --glass-bottom: #ffffff85;
     --glass-shadow: 0 2px 5px #1828441f, 0 8px 26px #18284426;
     --top-gap: 12px;
@@ -43,20 +47,21 @@
 /* 다크 모드 색상 */
 :root[data-theme='dark'] {
     color-scheme: dark;
-    --paper: #242424;
+    --paper: #19191a;
     --ink: #fafafa;
     --dim: #c2c2c2;
     --line: #444;
-    --wash: #303030;
-    --blue: #88b1ff;
+    --wash: #252526;
+    --blue: #669fff;
     --error: #ff909c;
     --shadow: 0 6px 36px #0005;
-    --glass-tint: #191b205c;
-    --search-tint: rgb(25 27 32 / 54%);
-    --results-tint: rgb(25 27 32 / 66%);
+    --glass-edge-color: rgb(202 206 212 / 15%);
+    --glass-dark-rgb: 6 6 7;
+    --glass-tint: rgb(var(--glass-dark-rgb) / calc(92 / 255));
+    --search-tint: rgb(var(--glass-dark-rgb) / 54%);
     --search-chip: rgb(255 255 255 / 15%);
     --chip-edge: rgb(255 255 255 / 13%);
-    --locate-tint: rgb(25 27 32 / 50%);
+    --locate-tint: rgb(var(--glass-dark-rgb) / 50%);
     --glass-top: #e2efff24;
     --glass-bottom: #e2efff1f;
     --glass-shadow: inset 0 0 0 1px rgb(255 255 255 / 10%), var(--shadow);
@@ -203,4 +208,30 @@ fieldset {
         animation: none !important;
         transition: none !important;
     }
+}
+
+/* 원형 전환이 끝나기 전에는 새 화면의 유리 표면을 불투명하게 유지한다. */
+[data-glass].glass-enter .home .u027::before,
+[data-glass].glass-enter .home :is(#cancel, #locate),
+[data-glass].glass-enter .u027-glass::before,
+[data-glass].glass-enter #filter-menu::before,
+[data-glass].glass-enter #sheet::before,
+[data-glass].glass-enter .login-screen .card::before {
+    animation: glass-surface 300ms ease-out backwards var(--glass-play, running);
+}
+.glass-paused { --glass-play: paused; }
+[data-glass].glass-enter .sheet-rim,
+[data-glass].glass-enter .sheet-frame::after {
+    animation: glass-edge 300ms ease-out backwards var(--glass-play, running);
+}
+@keyframes glass-surface {
+    from {
+        background-color: var(--paper);
+        -webkit-backdrop-filter: blur(0) saturate(100%);
+        backdrop-filter: blur(0) saturate(100%);
+        box-shadow: var(--shadow);
+    }
+}
+@keyframes glass-edge {
+    from { opacity: 0; }
 }

@@ -242,3 +242,44 @@
     margin-top: 8px;
     border: 1px solid var(--line);
 }
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    [data-glass] .login-screen .card {
+        position: relative;
+        z-index: 0;
+        background: transparent;
+        box-shadow: var(--glass-surface-shadow);
+    }
+    [data-glass] .login-screen .card::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        border-radius: inherit;
+        corner-shape: inherit;
+        transform: translateZ(0);
+        background: color-mix(in srgb, var(--paper) 44%, transparent);
+        -webkit-backdrop-filter: blur(16px) saturate(125%);
+        backdrop-filter: blur(16px) saturate(125%);
+    }
+    [data-theme='light'][data-glass] #login input {
+        background-color: rgb(255 255 255 / 90%);
+        border-color: rgb(24 35 53 / 22%);
+        box-shadow: inset 0 1px 2px rgb(24 35 53 / 5%);
+    }
+    [data-theme='light'][data-glass] #login input:focus {
+        background-color: var(--paper);
+        border-color: var(--blue);
+    }
+    @media (prefers-reduced-transparency: reduce) {
+        [data-theme='light'][data-glass] #login input {
+            background-color: var(--paper);
+        }
+        [data-glass] .login-screen .card::before { content: none; }
+        [data-glass] .login-screen .card {
+            background: var(--paper);
+            box-shadow: var(--shadow);
+        }
+    }
+}

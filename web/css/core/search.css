@@ -34,9 +34,7 @@
 }
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
     :where([data-glass]) .u027::before,
-    :where([data-glass]) .u027 #cancel,
-    :where([data-glass]) .u027-pop,
-    :where([data-glass]) .login-screen .card {
+    :where([data-glass]) .u027 #cancel {
         background:
             radial-gradient(ellipse 26px 19px at 5px 5px, var(--glass-top), transparent),
             radial-gradient(ellipse 26px 19px at right 5px bottom 5px, var(--glass-bottom), transparent),
@@ -46,8 +44,36 @@
     :where([data-glass]) .u027:where(.open) #cancel {
         background-color: var(--search-tint);
     }
-    :where([data-glass]) :where(.u027.suggest) .u027-pop {
-        background-color: var(--results-tint);
+    /* 지도와 같은 부모에서 배경을 그려 검색창의 스크롤 및 합성 영역과 분리한다. */
+    [data-glass] .u027-glass {
+        position: absolute;
+        z-index: 3;
+        pointer-events: none;
+        overflow: hidden;
+    }
+    /* 갱신 중에는 고정된 블러 위로 보이는 영역만 늘이거나 줄인다. */
+    [data-glass] .u027-glass::before {
+        content: '';
+        position: absolute;
+        inset: 0 0 auto;
+        height: 100lvh;
+        -webkit-backdrop-filter: blur(18px) saturate(95%);
+        backdrop-filter: blur(18px) saturate(95%);
+    }
+    /* 키보드가 열릴 때도 색은 실제 패널의 둥근 경계 안에만 칠한다. */
+    [data-glass] .u027-pop {
+        background: var(--search-tint);
+        box-shadow: var(--glass-rim-top), var(--glass-rim-bottom), var(--shadow);
+    }
+    /* 높이가 바뀌어도 스크롤 내용 위에 패널의 윤곽을 그린다. */
+    [data-glass] .u027-pop::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        pointer-events: none;
+        border: 0.5px solid var(--glass-edge-color);
+        border-radius: inherit;
     }
     :where([data-glass]) #locate {
         background:
@@ -57,31 +83,18 @@
     }
     :where([data-glass]) .u027::before,
     :where([data-glass]) .u027 #cancel,
-    :where([data-glass]) .u027-pop,
-    :where([data-glass]) .login-screen .card,
     :where([data-glass]) #locate {
         -webkit-backdrop-filter: blur(6px) saturate(180%);
         backdrop-filter: blur(6px) saturate(180%);
         box-shadow: var(--glass-shadow);
     }
 }
-@supports (-apple-visual-effect: -apple-system-glass-material) {
-    @media not all and (prefers-reduced-transparency: reduce) {
-        :where([data-glass]) .u027::before,
-        :where([data-glass]) .u027 #cancel {
-            background: transparent;
-            -webkit-backdrop-filter: none;
-            backdrop-filter: none;
-            box-shadow: var(--shadow);
-            -apple-visual-effect: -apple-system-glass-material;
-        }
-    }
-}
 @media (prefers-reduced-transparency: reduce) {
+    [data-glass] .u027-glass { display: none; }
+    [data-glass] .u027-pop { background: var(--paper); }
     :where([data-glass]) .u027::before,
     :where([data-glass]) .u027 #cancel,
     :where([data-glass]) .u027-pop,
-    :where([data-glass]) .login-screen .card,
     :where([data-glass]) #locate {
         background: var(--paper);
         -webkit-backdrop-filter: none;
@@ -292,21 +305,15 @@ dialog > header button:enabled:active {
 .u027-pop {
     position: absolute;
     inset: 72px 0 auto;
-    overflow: hidden;
     max-height: min(50dvh, 440px, calc(100dvh - var(--top) - var(--bottom) - 188px),
         calc(var(--search-height, 100dvh) - var(--top) - 84px));
     border-radius: 20px;
-    opacity: 0;
-    height: 0;
-    pointer-events: none;
-    visibility: hidden;
-    transition: opacity 0.12s ease-in 0.12s, background-color 0.3s ease-in-out, visibility 0s 0.24s;
-}
-.u027-pop[aria-busy="true"] .u027-scroll {
-    opacity: 0.45;
+    overflow: hidden;
+    display: none;
 }
 .u027-scroll {
-    transition: opacity 0.15s var(--ease);
+    position: relative;
+    z-index: 1;
     max-height: inherit;
     padding: 14px 10px 10px;
     overflow: auto;
@@ -328,13 +335,31 @@ dialog > header button:enabled:active {
 .search-keyboard .u027-pop {
     max-height: max(0px, calc(var(--search-height) - var(--top) - 84px));
 }
-.u027.suggest .u027-pop {
-    height: auto;
+.u027:is(.suggest, .suggest-closing) .u027-pop {
+    display: block;
+}
+/* 스크롤 내용은 원래 크기로 두고 패널과 블러의 아래쪽 경계만 움직인다. */
+.u027-pop, .u027-glass {
+    height: 0;
+}
+.results-visible :is(.u027-pop, .u027-glass) {
+    height: var(--results-height, 0px);
+}
+.u027-pop, .u027-glass::before {
+    opacity: 0;
+}
+.results-visible .u027-pop, .results-visible .u027-glass::before {
     opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
-    transition: opacity 0.16s var(--ease),
-                background-color 0.45s ease-in-out 0.1s;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .u027-pop, .u027-glass, .u027-glass::before {
+        transition: height 180ms ease-in-out, opacity 180ms ease-in;
+    }
+    .results-visible :is(.u027-pop, .u027-glass),
+    .results-visible .u027-glass::before {
+        transition: height 240ms cubic-bezier(0.22, 0.8, 0.26, 1), opacity 140ms ease-out;
+    }
+    .u027-pop { will-change: opacity; }
 }
 .u027-caption,
 .u027-recent > span {
@@ -416,7 +441,6 @@ dialog > header button:enabled:active {
     cursor: pointer;
     border-radius: 12px;
     overflow-wrap: anywhere;
-    animation: enter 0.3s var(--ease) both;
 }
 .u027 li[aria-selected='true'] {
     background: var(--wash);
