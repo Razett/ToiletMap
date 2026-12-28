@@ -1,9 +1,12 @@
 <th:block th:fragment="sheet(heading, filters)">
   <!-- Lucian UX/UI Prompt 336 · MIT © 2026 Seokwoooo -->
   <!-- 바텀시트 · 목록과 함께 이동하는 그림자와 외곽 영역 -->
+  <span class="u336-dim" aria-hidden="true"></span>
   <div class="sheet-shadow" aria-hidden="true"></div>
   <div class="sheet-frame">
     <section id="sheet" aria-labelledby="heading">
+      <span class="sheet-solid" aria-hidden="true"></span>
+      <span class="sheet-rim" aria-hidden="true"></span>
       <!-- 현 위치 버튼 · 시트 높이가 바뀌어도 목록 위에 표시한다. -->
       <button id="locate" aria-label="현재 위치"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg></button>
       <!-- 바텀시트 높이를 조절하는 손잡이 -->
@@ -13,12 +16,12 @@
         <h1 id="heading" th:text="${heading}"></h1>
         <th:block th:replace="${filters}"></th:block>
       </header>
-      <div id="feed">
+      <div id="feed" aria-busy="true">
         <!-- 목록 스와이프 · JS가 이 영역에 장소 카드와 권한별 작업 버튼을 추가한다. -->
         <div id="rows"></div>
         <!-- 목록 조회 중 표시할 자리 표시자와 추가 조회 버튼 -->
-        <div id="skeleton" aria-hidden="true" hidden><div></div><div></div><div></div></div>
-        <button id="more">더 보기</button>
+        <div id="skeleton" aria-hidden="true"><div></div><div></div><div></div></div>
+        <button id="more" hidden>더 보기</button>
         <p id="status" role="status"></p>
       </div>
     </section>

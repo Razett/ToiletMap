@@ -1,6 +1,6 @@
 <th:block th:fragment="surface(label)">
   <!-- 지도 표시 영역 · 지도 SDK가 타일과 마커를 그리는 위치 -->
-  <div class="u336-map"><main class="u381" id="map" th:attr="aria-label=${label}"></main><div class="u336-dim"></div></div>
+  <div class="u336-map"><main class="u381" id="map" data-pending th:attr="aria-label=${label}"></main></div>
 </th:block>
 
 <th:block th:fragment="clusters">
@@ -22,18 +22,23 @@
     </button>
   </template>
   <!-- 길찾기 · 앱 아이콘과 서비스 이름을 하나의 버튼으로 표시한다. -->
-  <dialog id="directions" aria-label="길찾기 지도 선택" closedby="any">
-    <a id="route-naver" target="_blank" rel="noopener noreferrer">
-      <img src="/asset/route-naver.png" alt="" width="52" height="52">네이버 지도
-    </a>
-    <a id="route-kakao" target="_blank" rel="noopener noreferrer">
-      <img src="/asset/route-kakao.png" alt="" width="52" height="52">카카오맵
-    </a>
-    <a id="route-google" target="_blank" rel="noopener noreferrer">
-      <img src="/asset/route-google.png" alt="" width="52" height="52">구글 지도
-    </a>
-    <p id="route-status" role="status"></p>
-    <form method="dialog"><button type="submit">닫기</button></form>
+  <dialog id="directions" aria-labelledby="route-title" closedby="any">
+    <div class="route-content">
+      <h2 id="route-title">지도 앱 선택</h2>
+      <p id="route-status" role="status"></p>
+      <div class="route-apps">
+        <a id="route-naver" target="_blank" rel="noopener noreferrer">
+          <img src="/asset/route-naver.png" alt="" width="26" height="26"><span>네이버 지도</span>
+        </a>
+        <a id="route-kakao" target="_blank" rel="noopener noreferrer">
+          <img src="/asset/route-kakao.png" alt="" width="26" height="26"><span>카카오맵</span>
+        </a>
+        <a id="route-google" target="_blank" rel="noopener noreferrer">
+          <img src="/asset/route-google.png" alt="" width="26" height="26"><span>구글 지도</span>
+        </a>
+      </div>
+      <form method="dialog"><button type="submit">닫기</button></form>
+    </div>
   </dialog>
 </th:block>
 

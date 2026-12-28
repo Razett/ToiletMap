@@ -2,15 +2,20 @@ import { $ } from './common.js';
 import { getApproximateLocation } from './api/service.js';
 
 export function createLocationTracker({
-    map, maps, point, camera, notify, showRefreshHint, ignoreAuto,
+    map, maps, point, camera, notify, onInitialLocation,
     getCenter, setCenter, canReload, closeSearch, reload, snap,
 }) {
     const { pan } = camera;
-    let gps;
+    let gps, initialTimer;
     let watchId, locationRequest = 0;
     // 위치 추적 종료 · 화면을 떠나거나 사용자가 지도를 직접 조작하면 위치 감시를 해제한다.
     function stopFollowing() {
         locationRequest++;
+        if (initialTimer != null) {
+            clearTimeout(initialTimer);
+            initialTimer = undefined;
+            onInitialLocation();
+        }
         if (watchId != null) navigator.geolocation.clearWatch(watchId);
         watchId = undefined;
         $('#locate').setAttribute('aria-pressed', 'false');
@@ -25,17 +30,20 @@ export function createLocationTracker({
         const request = locationRequest;
         let lastPosition, lastReload = 0;
         const stale = () => request !== locationRequest;
+        function finishInitial(pos) {
+            if (stale()) return;
+            locationRequest++;
+            clearTimeout(initialTimer);
+            initialTimer = undefined;
+            onInitialLocation(pos);
+        }
         const useApproximateLocation = async () => {
             if (stale()) return;
-            if (auto) showRefreshHint();
-            if (auto && ignoreAuto()) return;
             try {
                 const pos = await getApproximateLocation();
                 if (stale()) return;
-                if (auto && ignoreAuto()) return;
                 setCenter(pos);
-                if (!auto) closeSearch();
-                else reload();
+                closeSearch();
                 snap(1);
                 pan(pos, true);
                 notify('IP 기준의 대략적인 위치입니다.');
@@ -44,11 +52,22 @@ export function createLocationTracker({
                 notify('현재 위치를 확인할 수 없습니다. 위치 권한을 확인해 주세요.');
             }
         };
+        if (auto) {
+            if (!navigator.geolocation) return finishInitial();
+            initialTimer = setTimeout(finishInitial, 5000);
+            try {
+                navigator.geolocation.getCurrentPosition(onPosition, () => finishInitial(), {
+                    timeout: 5000, maximumAge: 0, enableHighAccuracy: false,
+                });
+            } catch {
+                finishInitial();
+            }
+            return;
+        }
         if (!navigator.geolocation) return useApproximateLocation();
         // GPS 좌표가 들어오면 현 위치 마커를 갱신하고 추적 상태에 따라 지도를 이동한다.
         function onPosition({ coords }) {
             if (stale()) return;
-            if (auto) showRefreshHint();
             const pos = { lat: coords.latitude, lng: coords.longitude };
             if (map && !$('#map').hidden) {
                 if (gps) gps.setPosition(point(pos));
@@ -61,7 +80,7 @@ export function createLocationTracker({
                     },
                 });
             }
-            if (auto && ignoreAuto()) return;
+            if (auto) return finishInitial(pos);
             const metersFrom = (origin) => 111320 * Math.hypot(
                 pos.lat - origin.lat,
                 (pos.lng - origin.lng) * Math.cos(pos.lat * Math.PI / 180)
@@ -69,8 +88,7 @@ export function createLocationTracker({
             const firstFix = !lastPosition;
             if (firstFix) {
                 setCenter(pos);
-                if (!auto) closeSearch();
-                else reload();
+                closeSearch();
                 snap(1);
                 lastReload = Date.now();
             } else {
@@ -85,10 +103,10 @@ export function createLocationTracker({
                 if (metersFrom(lastPosition) < 5) return;
             }
             lastPosition = pos;
-            pan(pos, true, !auto && firstFix);
+            pan(pos, true, firstFix);
         }
-        const options = { timeout: 9000, maximumAge: 0, enableHighAccuracy: !auto };
-        if (auto || !navigator.geolocation.watchPosition) {
+        const options = { timeout: 9000, maximumAge: 0, enableHighAccuracy: true };
+        if (!navigator.geolocation.watchPosition) {
             navigator.geolocation.getCurrentPosition(onPosition, useApproximateLocation, options);
             return;
         }

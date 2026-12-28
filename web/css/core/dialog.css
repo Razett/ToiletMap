@@ -13,7 +13,7 @@ dialog {
     margin: auto;
     border: none;
     color: inherit;
-    border-radius: 24px;
+    border-radius: 28px;
     width: min(420px, 94vw);
     max-height: var(--modal-space);
     padding: 0 22px;
@@ -25,7 +25,7 @@ dialog[open] {
     flex-direction: column;
     animation: enter 0.18s ease-out;
 }
-/* 모든 모달 뒤에 깔리는 무채색 배경 */
+/* 공통 모달 배경 */
 dialog::backdrop {
     background: rgb(0 0 0 / 60%);
 }
@@ -58,6 +58,60 @@ dialog [role='alert'] {
     flex: none;
     margin: 6px 0;
 }
+/* 유리 테마의 폼과 목록은 불투명한 바탕을 유지한다. */
+/* 캡슐 버튼과 바깥 모서리의 중심을 맞추고 본문은 조금 더 안쪽에 둔다. */
+[data-glass] dialog:not(#directions) {
+    box-shadow: var(--glass-surface-shadow);
+    --action-height: 50px;
+    --action-inset: clamp(12px, 3.6vw, 15px);
+    --content-inset: clamp(18px, 6vw, 24px);
+    --action-outset: calc(var(--action-inset) - var(--content-inset));
+    border-radius: calc(var(--action-height) / 2 + var(--action-inset));
+    padding-inline: var(--content-inset);
+}
+[data-glass] dialog > header {
+    height: 64px;
+    padding-top: 6px;
+    border-bottom: 0;
+}
+[data-glass] dialog form > .modal-body {
+    padding-block: 8px 12px;
+}
+[data-glass] dialog .modal-actions {
+    margin-inline: var(--action-outset);
+    padding-block: 8px var(--action-inset);
+    gap: 8px;
+    border-top: 0;
+}
+[data-glass] dialog .modal-actions button,
+[data-glass] #more-reports {
+    min-height: var(--action-height);
+    border-radius: 999px;
+}
+[data-glass] #more-reports {
+    width: auto;
+    margin: 8px var(--action-outset) var(--action-inset);
+    border-top: 0;
+    background: var(--wash);
+}
+[data-glass] #reports:has(#more-reports[hidden]) #inbox:not(:empty) {
+    padding-bottom: 18px;
+}
+[data-glass] #cluster-options {
+    padding-bottom: 18px;
+}
+/* 본문과 함께 움직이는 두 배경이 스크롤 양 끝에서 해당 그림자를 가린다. */
+[data-glass] dialog .modal-body {
+    --scroll-shade: rgb(0 0 0 / 10%);
+    background:
+        linear-gradient(var(--paper) 50%, transparent) center top / 100% 24px no-repeat local,
+        linear-gradient(to top, var(--paper) 50%, transparent) center bottom / 100% 24px no-repeat local,
+        radial-gradient(ellipse 70% 100% at top, var(--scroll-shade), transparent) center top / 100% 10px no-repeat scroll,
+        radial-gradient(ellipse 70% 100% at bottom, var(--scroll-shade), transparent) center bottom / 100% 10px no-repeat scroll;
+}
+[data-glass][data-theme='dark'] dialog .modal-body {
+    --scroll-shade: rgb(0 0 0 / 36%);
+}
 /* 마커 선택 · 겹친 장소의 선택 목록 */
 #cluster-options {
     padding-top: 0;
@@ -82,69 +136,162 @@ dialog [role='alert'] {
     pointer-events: none;
 }
 
-/* 길찾기 · 세 지도 서비스를 한 줄에 배치하고 바깥쪽은 공통 모달 배경을 사용한다. */
+/* 길찾기 앱 선택 */
 #directions {
-    width: min(330px, 94vw);
-    padding: 16px;
-    overflow-y: auto;
+    width: min(272px, calc(100% - var(--left) - var(--right)));
+    padding: 0;
+    overflow: visible;
+    border-radius: 28px;
+    --route-fill: #dcdcdc;
+    --route-tint: var(--paper);
+    background: transparent;
+    --route-ambient: rgb(0 0 0 / 17%);
+    --route-contact: rgb(0 0 0 / 5%);
+    --route-shadow: 0 16px 48px var(--route-ambient), 0 3px 10px var(--route-contact);
+    color: #171717;
+    box-shadow: none;
 }
-#directions[open] {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    row-gap: 12px;
-}
-#directions a {
+#directions .route-content {
     display: flex;
     flex-direction: column;
-    align-items: center;
     gap: 9px;
-    padding: 10px 0;
-    border-radius: 16px;
+    padding: 22px 14px 14px;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: inherit;
+    corner-shape: inherit;
+}
+#directions .route-content > * { flex: none; }
+/* 그림자의 크기와 흐림은 고정하고 배경과 같은 프레임에 투명도만 전환한다. */
+#directions::before,
+#directions::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    border-radius: inherit;
+    corner-shape: inherit;
+}
+#directions::before { background: var(--route-tint); }
+#directions::after {
+    box-shadow: var(--route-shadow);
+    transform: translateZ(0);
+}
+/* 블러는 고정하고, 열리는 중 닫아도 전환이 현재 값에서 이어지게 한다. */
+#directions[open] { animation: none; }
+@media (prefers-reduced-motion: no-preference) {
+    #directions[open] {
+        --route-time: 180ms;
+        transform: translateZ(0) scale(1);
+        transition: transform var(--route-time) cubic-bezier(.2,.75,.3,1);
+    }
+    #directions[open]:not(.shown) {
+        transform: translateZ(0) scale(.98);
+    }
+    #directions[open]::before,
+    #directions[open]::after,
+    #directions[open] > * {
+        transition: opacity var(--route-time) ease-out;
+    }
+    #directions[open]:not(.shown)::before,
+    #directions[open]:not(.shown)::after,
+    #directions[open]:not(.shown) > * { opacity: 0; }
+    #directions[open]::backdrop { transition: opacity 180ms ease-out; }
+    #directions[open]:not(.shown)::backdrop { opacity: 0; }
+}
+[data-glass] #directions { border-radius: 34px; }
+[data-glass] #directions::backdrop { background: rgb(0 0 0 / 38%); }
+[data-theme='dark'] #directions {
+    --route-fill: #414141;
+    --route-ambient: rgb(0 0 0 / 34%);
+    --route-contact: rgb(0 0 0 / 12%);
+    color: #fafafa;
+}
+#route-title {
+    margin: 0 14px 7px;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -.035em;
+}
+#directions form {
+    margin: 7px 0 0;
+}
+#directions button { width: 100%; }
+/* 가장 긴 앱 이름을 기준으로 세 행의 아이콘과 이름을 함께 중앙에 배치한다. */
+.route-apps {
+    display: grid;
+    grid-template-columns: 1fr 26px max-content 1fr;
+    gap: 9px;
+}
+#directions a {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 26px 5em;
+    justify-content: center;
+    align-items: center;
+    column-gap: 9px;
+}
+#directions :is(a, button) {
+    min-height: 46px;
+    padding-block: 8px;
+    border-radius: 14px;
+    background: var(--route-fill);
     color: inherit;
     text-decoration: none;
-    font-size: 13px;
-    font-weight: 600;
-    text-align: center;
-    word-break: keep-all;
+    font-weight: 700;
     touch-action: manipulation;
+    transition: transform 150ms ease-out, background-color 150ms, opacity 160ms;
+}
+[data-glass] #directions :is(a, button) { border-radius: 999px; }
+@supports (grid-template-columns: subgrid) {
+    #directions a { grid-template-columns: subgrid; }
+    #directions img { grid-column: 2; }
+    #directions a span { grid-column: 3; }
 }
 #directions img {
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
     background: white;
-    border-radius: 12px;
-    box-shadow: 0 1px 4px rgb(0 0 0 / 12%);
 }
-/* 길찾기 · 라이트 모드에서 흰색 앱 아이콘의 외곽선을 배경과 구분한다. */
-:root[data-theme='light'] #directions img {
-    box-shadow: 0 0 0 1px rgb(0 0 0 / 14%), 0 2px 5px rgb(0 0 0 / 10%);
-}
-#directions a:active {
-    background: var(--wash);
-}
+#directions a:not([href]) { opacity: .55; }
+#directions :is(a[href], button):active { transform: scale(.98); }
 @media (hover: hover) and (pointer: fine) {
-    #directions a:hover {
-        background: var(--wash);
+    #directions :is(a[href], button):hover {
+        background: color-mix(in srgb, currentColor 7%, var(--route-fill));
     }
 }
-/* 길찾기 · 세 서비스 아래에 전체 너비의 닫기 버튼을 둔다. */
-#directions form {
-    grid-column: 1 / -1;
-    margin: 0;
-}
-#directions button {
-    width: 100%;
-    min-height: 46px;
-    background: var(--wash);
-    color: var(--ink);
-}
-/* 현 위치 조회 · 출발지가 정해지기 전에는 이전 장소의 링크를 사용할 수 없게 한다. */
-#directions a:not([href]) {
-    opacity: 0.55;
-}
 #route-status {
-    grid-column: 1 / -1;
-    text-align: center;
+    margin: -10px 14px 6px;
+    color: color-mix(in srgb, currentColor 70%, transparent);
+    text-align: left;
     font-size: 13px;
-    color: var(--dim);
-    margin: 0;
     word-break: keep-all;
+}
+[data-glass] #directions::after {
+    box-shadow: var(--glass-hairline), var(--route-shadow);
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    [data-glass] #directions {
+        --route-fill: rgb(0 0 0 / 10%);
+        --route-tint: rgb(255 255 255 / 60%);
+    }
+    [data-glass][data-theme='dark'] #directions {
+        --route-fill: rgb(255 255 255 / 12%);
+        --route-tint: rgb(32 32 32 / 64%);
+    }
+    [data-glass] #directions::before {
+        -webkit-backdrop-filter: blur(18px) saturate(115%);
+        backdrop-filter: blur(18px) saturate(115%);
+    }
+    @media (prefers-reduced-transparency: reduce) {
+        [data-glass] #directions::before {
+            background: var(--paper);
+            -webkit-backdrop-filter: none;
+            backdrop-filter: none;
+        }
+    }
 }

@@ -34,18 +34,37 @@ if (typeof document !== 'undefined') {
             $('#map-error').hidden = false;
         };
     // Lucian UX/UI Prompt 219 · MIT © 2026 Seokwoooo
-    let themeTransition;
+    let themeTransition, glassTimer;
+    const root = document.documentElement;
+    function revealGlass() {
+        root.classList.remove('glass-paused');
+        clearTimeout(glassTimer);
+        glassTimer = setTimeout(() => root.classList.remove('glass-enter'), 360);
+    }
     $('.theme')?.addEventListener('click', (event) => {
         const button = event.currentTarget;
         const change = () => {
             const mode = button.dataset.next;
-            applyTheme(mode);
+            clearTimeout(glassTimer);
+            root.classList.remove('glass-enter', 'glass-paused');
+            root.classList.add('theme-changing');
+            if (mode.endsWith('-glass') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                root.classList.add('glass-enter', 'glass-paused');
+            }
+            try {
+                applyTheme(mode);
+                // 새 테마의 스타일을 확정한 후 개별 컨트롤의 전환을 복원한다.
+                void root.offsetWidth;
+            } finally {
+                root.classList.remove('theme-changing');
+            }
             try {
                 localStorage.setItem('theme', mode);
             } catch {}
         };
         if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) {
             change();
+            revealGlass();
             return;
         }
         const rect = event.currentTarget.getBoundingClientRect();
@@ -58,6 +77,11 @@ if (typeof document !== 'undefined') {
         themeTransition?.skipTransition();
         themeTransition = document.startViewTransition(change);
         themeTransition.ready.catch(() => {});
+        const current = themeTransition;
+        const finish = () => {
+            if (themeTransition === current) revealGlass();
+        };
+        current.finished.then(finish, finish);
     });
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('/serviceworker.js').catch(console.warn);
     window.addEventListener('pageshow', (event) => {

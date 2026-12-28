@@ -1,6 +1,38 @@
 import { $, element } from './common.js';
 
-export function createSearch({ panel, reduced, state, stopFollowing, onSearch, useMapCenter, reload }) {
+// 지도와 검색 헤더가 공유하는 좌표계에서 제목을 포함한 패널 전체에 배경을 맞춘다.
+export function bindSuggestionGlass(nav, popup, glass, scroll) {
+    function sync() {
+        if (nav.classList.contains('suggest-closing')) return;
+        const width = popup.offsetWidth;
+        const height = scroll.offsetHeight;
+        if (!nav.classList.contains('suggest')) {
+            popup.style.removeProperty('--results-height');
+            glass.style.removeProperty('--results-height');
+            if (!glass.hidden) glass.hidden = true;
+            return;
+        }
+        // 키보드 전환 중 일시적으로 측정값이 없어도 열린 배경을 제거하지 않는다.
+        if (!width || !height) return;
+        // 자연 높이는 내부 목록에서만 읽고 패널과 배경에는 같은 프레임에 적용한다.
+        const style = getComputedStyle(popup);
+        Object.assign(glass.style, {
+            left: nav.offsetLeft + popup.offsetLeft + 'px',
+            top: nav.offsetTop + popup.offsetTop + 'px',
+            width: width + 'px',
+            borderRadius: style.borderRadius,
+            cornerShape: style.cornerShape,
+        });
+        popup.style.setProperty('--results-height', height + 'px');
+        glass.style.setProperty('--results-height', height + 'px');
+        if (glass.hidden) glass.hidden = false;
+    }
+    if (window.ResizeObserver) new window.ResizeObserver(sync).observe(scroll);
+    window.addEventListener('resize', sync);
+    return sync;
+}
+
+export function createSearch({ panel, state, stopFollowing, useMapCenter, reload }) {
     const { sheet, rows, snap, fitSheet } = panel;
     const field = $('#query'),
         nav = $('.u027'),
@@ -9,6 +41,7 @@ export function createSearch({ panel, reduced, state, stopFollowing, onSearch, u
         list = $('#suggestions'),
         emptySearch = $('.search-empty'),
         recent = $('.u027-recent');
+    const syncGlass = bindSuggestionGlass(nav, popup, $('.u027-glass'), popupScroll);
     let terms = [],
         active = -1;
     const isSearchOpen = () => nav.classList.contains('open');
@@ -48,6 +81,7 @@ export function createSearch({ panel, reduced, state, stopFollowing, onSearch, u
         mapFrame.style.removeProperty('min-height');
         searchLayer.style.removeProperty('translate');
         popup.style.removeProperty('--search-height');
+        popupScroll.style.height = '';
         setSearchKeyboard(false);
     }
     function alignSearch() {
@@ -63,9 +97,11 @@ export function createSearch({ panel, reduced, state, stopFollowing, onSearch, u
         const offset = viewport?.scale === 1 ? viewport.offsetTop : 0;
         searchLayer.style.translate = offset ? '0 ' + offset + 'px' : '';
         if (viewport && viewport.scale !== 1) return;
+        const heightChanged = popup.style.getPropertyValue('--search-height') !== visibleHeight + 'px';
         popup.style.setProperty('--search-height', visibleHeight + 'px');
         // 주소창 등 브라우저 영역을 제외하고 입력창에 포커스하기 전의 화면 크기와 비교한다.
         setSearchKeyboard(searchSize.visibleHeight - visibleHeight > 100);
+        if (heightChanged && nav.classList.contains('suggest')) fitSuggestions();
     }
     function prepareSearch() {
         clearTimeout(searchReset);
@@ -93,24 +129,57 @@ export function createSearch({ panel, reduced, state, stopFollowing, onSearch, u
     function remember(term) {
         if (term) terms = [term, ...terms.filter((t) => t !== term)].slice(0, 3);
     }
-    let popupResize;
-    function resizePopup(from, to) {
-        popupResize?.cancel();
-        popupResize = null;
-        if (from === to || reduced.matches || !popup.animate) return;
-        popupResize = popup.animate(
-            [{ height: from + 'px' }, { height: to + 'px' }],
-            { duration: 240, easing: 'cubic-bezier(0.22, 0.8, 0.26, 1)' }
-        );
+    // 키보드 위에 일부만 걸치는 다음 행은 스크롤로 볼 수 있게 한다.
+    function fitSuggestions() {
+        if (!searchLayer.classList.contains('search-keyboard') || !list.childElementCount) {
+            popupScroll.style.height = '';
+            return;
+        }
+        popupScroll.style.height = '';
+        const limit = popupScroll.clientHeight;
+        const padding = parseFloat(getComputedStyle(popupScroll).paddingBottom);
+        let height = 0;
+        for (const option of list.children) {
+            const bottom = option.offsetTop + option.offsetHeight + padding;
+            if (bottom > limit) break;
+            height = bottom;
+        }
+        popupScroll.style.height = height ? height + 'px' : '';
     }
-    function showPopup(show, from = popup.offsetHeight) {
-        const wasOpen = nav.classList.contains('suggest');
-        // 검색 패널이 접히고 키보드가 내려가는 동안 내부 목록 높이를 유지한다.
-        if (show) popup.style.removeProperty('max-height');
-        else if (wasOpen) popup.style.maxHeight = popupScroll.offsetHeight + 'px';
-        popup.removeAttribute('aria-busy');
+    let revealFrame, popupVersion = 0;
+    function setPopupVisible(show) {
+        const open = nav.classList.contains('suggest');
+        if (!show && !open) return;
+        const version = ++popupVersion;
         nav.classList.toggle('suggest', show);
-        if (show || wasOpen) resizePopup(from, show ? popupScroll.offsetHeight : 0);
+        if (show) {
+            nav.classList.remove('suggest-closing');
+            fitSuggestions();
+            syncGlass();
+            if (open) return;
+            // 키보드가 열릴 때 그림자까지 준비된 프레임에서 전환을 시작한다.
+            revealFrame = requestAnimationFrame(() => {
+                revealFrame = requestAnimationFrame(() => searchLayer.classList.add('results-visible'));
+            });
+            return;
+        }
+        cancelAnimationFrame(revealFrame);
+        nav.classList.add('suggest-closing');
+        searchLayer.classList.remove('results-visible');
+        // 접히는 도중 다시 열면 이전 전환이 새 목록을 숨기지 않도록 한다.
+        const closing = popup.getAnimations().filter(a =>
+            a.transitionProperty === 'height' || a.transitionProperty === 'opacity');
+        function finish() {
+            if (version !== popupVersion) return;
+            nav.classList.remove('suggest-closing');
+            syncGlass();
+        }
+        if (closing.length) Promise.allSettled(closing.map(a => a.finished)).then(finish);
+        else finish();
+    }
+    function showPopup(show) {
+        popup.removeAttribute('aria-busy');
+        setPopupVisible(show);
         popup.inert = !show;
         fitSheet();
         field.setAttribute('aria-expanded', String(show && list.childElementCount > 0));
@@ -122,7 +191,8 @@ export function createSearch({ panel, reduced, state, stopFollowing, onSearch, u
         $('#cancel').setAttribute('aria-label', term ? '검색어 지우기' : '검색 닫기');
         if (!isSearchOpen() || document.activeElement !== field) return showPopup(false);
         // 검색 제안 · 입력 대기와 조회 중에는 이전 높이를 유지하되 오래된 결과는 선택하지 못하게 한다.
-        if (term && term !== state.keyword && nav.classList.contains('suggest')) {
+        if (nav.classList.contains('suggest') &&
+            (term !== state.keyword || (state.pending && !rows.childElementCount))) {
             popup.inert = true;
             popup.setAttribute('aria-busy', 'true');
             field.setAttribute('aria-expanded', 'false');
@@ -130,7 +200,6 @@ export function createSearch({ panel, reduced, state, stopFollowing, onSearch, u
             active = -1;
             return;
         }
-        const from = popup.offsetHeight;
         recent.replaceChildren();
         recent.hidden = !!term || !terms.length;
         if (!recent.hidden) {
@@ -156,11 +225,11 @@ export function createSearch({ panel, reduced, state, stopFollowing, onSearch, u
                 recent.append(chip);
             }
         }
-        list.replaceChildren();
+        const options = [];
         if (term === state.keyword) {
             for (const pick of [...rows.querySelectorAll('.pick')].slice(0, 8)) {
                 const option = element('li', '');
-                option.id = 'suggestion-' + list.childElementCount;
+                option.id = 'suggestion-' + options.length;
                 option.setAttribute('role', 'option');
                 option.setAttribute('aria-selected', 'false');
                 for (const tag of ['strong', 'small']) {
@@ -176,14 +245,15 @@ export function createSearch({ panel, reduced, state, stopFollowing, onSearch, u
                     option.append(part);
                 }
                 option.onclick = () => pick.click();
-                list.append(option);
+                options.push(option);
             }
         }
+        list.replaceChildren(...options);
         $('.u027-caption').textContent = list.childElementCount ? (term ? '검색 결과' : '주변 장소') : '';
         const empty = term !== '' && term === state.keyword && state.ended && !state.pending && !state.failed && !rows.childElementCount;
         emptySearch.hidden = !empty;
         const show = empty || !recent.hidden || !!list.childElementCount;
-        showPopup(show, from);
+        showPopup(show);
     }
     popup.onmousedown = (e) => e.preventDefault();
     nav.onfocusout = (e) => {
@@ -228,7 +298,6 @@ export function createSearch({ panel, reduced, state, stopFollowing, onSearch, u
             return;
         }
         stopFollowing();
-        onSearch();
         if (submit) {
             remember(term);
             submittedTerm = term;

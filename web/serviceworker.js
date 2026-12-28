@@ -1,16 +1,17 @@
-const CACHE = 'toiletmap-static-v98';
+const CACHE = 'toiletmap-static-v206';
 const files = [
     '/css/core/base.css',
-    '/css/core/dialog.css',
+    '/css/core/corners.css?v=176',
+    '/css/core/dialog.css?v=201',
     '/css/core/layout.css',
     '/css/core/map.css',
-    '/css/core/search.css',
-    '/css/core/sheet.css',
+    '/css/core/search.css?v=206',
+    '/css/core/sheet.css?v=194',
     '/css/domains/toilet/card.css',
-    '/css/domains/toilet/editor.css',
+    '/css/domains/toilet/editor.css?v=133',
     '/css/domains/toilet/reports.css',
-    '/css/pages/login.css',
-    '/css/pages/map.css',
+    '/css/pages/login.css?v=167',
+    '/css/pages/map.css?v=206',
     '/css/pages/status.css',
     '/js/core/api/endpoints.js',
     '/js/core/api/mapper.js',
@@ -42,7 +43,7 @@ self.addEventListener('install', (event) =>
     event.waitUntil(
         caches
             .open(CACHE)
-            .then((cache) => cache.addAll(files))
+            .then((cache) => cache.addAll(files.map(path => new Request(path, { cache: 'reload' }))))
             .then(() => self.skipWaiting())
     )
 );
@@ -62,8 +63,8 @@ self.addEventListener('fetch', (event) => {
         url = new URL(req.url);
     if (req.method !== 'GET' || url.origin !== location.origin) return;
     if (req.mode === 'navigate') {
-        event.respondWith(fetch(req).catch(() => caches.match('/asset/offline.html')));
+        event.respondWith(fetch(req).catch(() => caches.match('/asset/offline.html', { cacheName: CACHE })));
     } else if (files.includes(url.pathname) || files.includes(url.pathname + url.search)) {
-        event.respondWith(fetch(req).catch(() => caches.match(url.pathname)));
+        event.respondWith(fetch(req).catch(() => caches.match(req, { cacheName: CACHE, ignoreSearch: true })));
     }
 });

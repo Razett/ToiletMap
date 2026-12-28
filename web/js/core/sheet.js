@@ -37,7 +37,7 @@ function createSwipeActions() {
             row.classList.toggle('revealed', show);
             pick.setAttribute('aria-expanded', String(show));
             actions.inert = !show || deferActions;
-            content.style.removeProperty('--slide');
+            row.style.removeProperty('--slide');
             if (deferActions) {
                 actionRevealEnd = (event) => {
                     if (event && (event.target !== content || event.propertyName !== 'transform')) return;
@@ -94,7 +94,7 @@ function createSwipeActions() {
             }
             row.classList.toggle('actions-closing', start.offset < 0 && dx > 0);
             start.value = Math.max(offset, Math.min(0, start.offset + dx));
-            content.style.setProperty('--slide', start.value + 'px');
+            row.style.setProperty('--slide', start.value + 'px');
         };
         // 손을 떼면 이동 거리에 따라 버튼을 열거나 닫는다. 제스처가 취소되면 이전 상태로 돌아간다.
         content.onpointerup = content.onpointercancel = (e) => {
@@ -124,16 +124,19 @@ function createSwipeActions() {
 }
 
 // 바텀시트 · 손잡이를 누르거나 드래그해 목록 높이를 조절한다.
-export function createSheet({ desktop, reduced, checkMore, revealSelection, hasPendingReveal }) {
+export function createSheet({ desktop, reduced, positionCredits, checkMore, revealSelection, hasPendingReveal }) {
     const { closeActions, attachSwipe } = createSwipeActions();
     const sheet = $('#sheet'),
         sheetShadow = $('.sheet-shadow'),
+        rim = sheet.querySelector('.sheet-rim'),
+        solid = sheet.querySelector('.sheet-solid'),
         feed = $('#feed'),
         rows = $('#rows'),
         handle = $('#handle');
     const nav = $('.u027');
     const popupScroll = $('.u027-scroll');
     const searchLayer = nav.closest('.page-layer');
+    let controlsHeight, sheetHeight, compactHeight, pixelRatio;
     let level = 1, drag, stops;
     const dim = $('.u336-dim');
     const spacer = document.createElement('div');
@@ -147,22 +150,45 @@ export function createSheet({ desktop, reduced, checkMore, revealSelection, hasP
         initial = true;
     let moving = false,
         settledOffset = 0,
-        lastOpacity = -1;
+        lastOffset, lastFold, lastOpacity;
 
     // 시트가 가려진 영역 뒤로 이동하는 동안에도 목록의 스크롤 범위를 유지한다.
     function startMotion() {
         if (moving) return;
         moving = true;
+        sheet.classList.remove('fully-open');
         spacer.style.height = settledOffset + 'px';
         feed.style.height = '';
     }
     function paintSheet() {
-        const offset = y.toFixed(2) + 'px';
+        // 최소 높이 아래로 튕겨도 하단 곡선을 침범하지 않는다.
+        // 변환으로 움직이는 내용과 레이아웃으로 그리는 테두리를 같은 물리 픽셀에 맞춘다.
+        const renderedY = desktop.matches ? y : Math.min(Math.round(y * pixelRatio) / pixelRatio, stops[0]);
+        if (renderedY === lastOffset) return;
+        lastOffset = renderedY;
+        const offset = renderedY.toFixed(2) + 'px';
         sheet.style.transform = 'translate3d(0,' + offset + ',0)';
-        if (desktop.matches) sheetShadow.style.marginTop = offset;
-        const opacity = 0.4 * Math.max(0, Math.min(1, (stops[1] - y) / Math.max(1, stops[1])));
+        sheetShadow.style.marginTop = offset;
+        if (!desktop.matches) {
+            // 본체의 이동량을 그대로 빼서 하단 경계와 테두리가 같은 위치에 남도록 한다.
+            rim.style.setProperty('--rim-offset', offset);
+            const visible = Math.max(0, sheetHeight - renderedY);
+            // 스프링과 드래그 모두 남은 목록 높이에 맞춰 같은 속도로 접는다.
+            const progress = Math.max(0, Math.min(1, (visible - compactHeight) / 80));
+            const fold = (1 - progress).toFixed(3);
+            if (fold !== lastFold) {
+                sheet.parentElement.style.setProperty('--sheet-collapse', fold);
+                sheetShadow.style.setProperty('--sheet-collapse', fold);
+                lastFold = fold;
+            }
+            positionCredits(Math.round(visible), fold);
+            sheet.classList.toggle('near-header', renderedY < 28);
+        }
+        // 목록 전체에 상속되는 색상 변수를 바꾸지 않고 두 배경의 투명도만 갱신한다.
+        const opacity = Math.max(0, Math.min(1, (stops[1] - renderedY) / Math.max(1, stops[1])));
         if (opacity !== lastOpacity) {
-            dim.style.opacity = opacity.toFixed(3);
+            if (!desktop.matches) dim.style.opacity = (opacity * 0.4).toFixed(3);
+            solid.style.opacity = opacity.toFixed(3);
             lastOpacity = opacity;
         }
     }
@@ -171,7 +197,9 @@ export function createSheet({ desktop, reduced, checkMore, revealSelection, hasP
         velocity = 0;
         y = settledOffset = target;
         paintSheet();
-        feed.style.height = 'calc(100% - 92px - ' + settledOffset + 'px)';
+        // 스프링이 최대 높이를 오갈 때 블러 레이어를 반복해서 만들지 않는다.
+        sheet.classList.toggle('fully-open', lastOpacity === 1);
+        feed.style.height = 'calc(100% - ' + controlsHeight + 'px - ' + settledOffset + 'px)';
         spacer.style.height = '';
         if (level) requestAnimationFrame(checkMore);
         if (hasPendingReveal()) requestAnimationFrame(revealSelection);
@@ -219,20 +247,30 @@ export function createSheet({ desktop, reduced, checkMore, revealSelection, hasP
     function snap(next) {
         level = Math.min(2, Math.max(0, next));
 
-        handle.setAttribute('aria-label', ['목록 펼치기', '목록 크게 보기', '목록 접기'][level]);
+        handle.setAttribute('aria-label', ['목록 펼치기', '목록 크게 보기', '목록 중간 높이로 줄이기'][level]);
         feed.inert = level === 0;
         fitSheet();
     }
     function resize() {
         const max = sheet.clientHeight;
-        const safe = parseFloat(getComputedStyle(feed).paddingBottom) || 0;
+        sheetHeight = max;
+        pixelRatio = window.devicePixelRatio || 1;
+        lastOffset = lastFold = lastOpacity = undefined;
+        const safe = desktop.matches ? parseFloat(getComputedStyle(feed).paddingBottom) || 0 : 0;
+        controlsHeight = handle.offsetHeight + sheet.querySelector('header').offsetHeight;
+        compactHeight = controlsHeight + safe;
+        searchLayer.style.setProperty('--pill-radius', compactHeight / 2 + 'px');
         stops = [
-            Math.max(0, max - handle.offsetHeight - sheet.querySelector('header').offsetHeight - safe),
+            Math.max(0, max - compactHeight),
             Math.max(0, Math.min(max - 215, max * (desktop.matches ? 0.28 : 0.52))),
             0,
         ];
         initial = true;
         snap(level);
+    }
+    // 탭은 기본 높이와 최대 높이 사이만 전환한다. 최소화는 드래그로만 한다.
+    function toggleHeight() {
+        snap(level === 1 ? 2 : 1);
     }
     for (const grip of [handle, sheet.querySelector('header')]) {
         grip.onpointerdown = (e) => {
@@ -266,7 +304,7 @@ export function createSheet({ desktop, reduced, checkMore, revealSelection, hasP
             frame = 0;
             const { history, moved } = drag;
             drag = null;
-            if (!moved) return snap(grip === handle ? (level + 1) % 3 : level);
+            if (!moved) return toggleHeight();
             const [time, from] = history[0],
                 [end, to] = history.at(-1);
             velocity =
@@ -289,12 +327,13 @@ export function createSheet({ desktop, reduced, checkMore, revealSelection, hasP
         };
     }
     handle.onclick = (e) => {
-        if (!e.detail) snap((level + 1) % 3);
+        if (!e.detail) toggleHeight();
     };
     handle.onkeydown = (e) => {
         if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
             e.preventDefault();
-            snap(level + (e.key === 'ArrowUp' ? 1 : -1));
+            if (e.key === 'ArrowUp') snap(level + 1);
+            else if (level === 2) snap(1);
         }
     };
 
@@ -316,13 +355,17 @@ export function createSheet({ desktop, reduced, checkMore, revealSelection, hasP
         // 창 크기 변경 이벤트 없이 안전 영역이나 화면 높이가 바뀌는 경우도 감지한다.
         window.addEventListener('resize', resize);
         window.addEventListener('pageshow', resize);
-        if (window.ResizeObserver) new ResizeObserver(resize).observe(sheet);
+        // 접는 동안 폭만 바뀌는 경우 스프링을 초기화하지 않는다.
+        if (window.ResizeObserver) new ResizeObserver(() => {
+            if (sheet.clientHeight !== sheetHeight) resize();
+        }).observe(sheet);
         resize();
     }
-    function fitRow(row) {
-        const halfHeight = sheet.clientHeight - stops[1] - 92;
+    function fitRow(expandedHeight, fromList) {
+        if (fromList && !desktop.matches && level === 2) return snap(1);
+        const halfHeight = sheet.clientHeight - stops[1] - controlsHeight;
         const padding = parseFloat(getComputedStyle(feed).paddingBottom) || 0;
-        snap(row.offsetHeight + padding > halfHeight ? 2 : level || 1);
+        snap(expandedHeight + padding > halfHeight ? 2 : level || 1);
     }
     function getOffset() {
         return desktop.matches || sheet.offsetWidth < innerWidth * 0.75
