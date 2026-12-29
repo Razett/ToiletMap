@@ -240,6 +240,8 @@
 #other-login {
     width: 100%;
     margin-top: 8px;
+}
+:root:not([data-glass]) #other-login {
     border: 1px solid var(--line);
 }
 
@@ -265,12 +267,9 @@
     }
     [data-theme='light'][data-glass] #login input {
         background-color: rgb(255 255 255 / 90%);
-        border-color: rgb(24 35 53 / 22%);
-        box-shadow: inset 0 1px 2px rgb(24 35 53 / 5%);
     }
     [data-theme='light'][data-glass] #login input:focus {
         background-color: var(--paper);
-        border-color: var(--blue);
     }
     @media (prefers-reduced-transparency: reduce) {
         [data-theme='light'][data-glass] #login input {

@@ -1,0 +1,51 @@
+[data-glass] .login .card :is(.primary, #other-login),
+[data-glass] dialog :is(.modal-actions button, .sheet-close),
+[data-glass] #directions :is(a, button) {
+    box-shadow: var(--glass-rim-top), var(--glass-rim-bottom), var(--glass-hairline);
+}
+/* 버튼 테두리에만 왼쪽 위의 주광과 오른쪽 아래의 약한 반사광을 그린다. */
+@supports (mask-composite: exclude) or (-webkit-mask-composite: xor) {
+    [data-glass] .login .card :is(.primary, #other-login),
+    [data-glass] dialog :is(.modal-actions button, .sheet-close),
+    [data-glass] #directions :is(a, button) {
+        position: relative;
+        box-shadow: 0 0 0 .5px color-mix(in srgb, var(--glass-edge-color) 55%, transparent);
+    }
+    [data-glass] .login .card :is(.primary, #other-login)::after,
+    [data-glass] dialog :is(.modal-actions button, .sheet-close)::after,
+    [data-glass] #directions :is(a, button)::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        padding: 1px;
+        border-radius: inherit;
+        corner-shape: inherit;
+        pointer-events: none;
+        background:
+            radial-gradient(ellipse 85% 95% at 20% 0%, var(--glass-top), transparent),
+            radial-gradient(ellipse 70% 80% at 82% 100%, var(--glass-bottom), transparent);
+        -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+        -webkit-mask-composite: xor;
+        mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+        mask-composite: exclude;
+    }
+}
+
+/* 입력란과 도메인별 컨트롤이 같은 두께의 유리 테두리를 공유한다. */
+[data-glass] {
+    --glass-control-rim: inset 1px 1px 1px -.5px color-mix(in srgb, var(--glass-top) 75%, transparent),
+                inset -1px -1px 1px -.5px color-mix(in srgb, var(--glass-bottom) 55%, transparent),
+                0 0 0 .5px color-mix(in srgb, var(--glass-edge-color) 55%, transparent);
+}
+[data-glass] :is(#login input, .sheet-field) {
+    padding: 14px 15px;
+    border-width: 0;
+    box-shadow: var(--glass-control-rim);
+}
+/* 터치 입력만 좁은 포커스 링을 사용하고 키보드와 고대비 모드는 기본 표시를 유지한다. */
+@media (forced-colors: none) {
+    [data-glass].touch-input :is(#login input, .sheet-field, .stepper-input):focus {
+        outline: 1px solid color-mix(in srgb, var(--blue) 36%, transparent);
+        outline-offset: 0;
+    }
+}

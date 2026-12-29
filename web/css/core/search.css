@@ -297,6 +297,11 @@ dialog > header button:enabled:active {
     transition: opacity var(--search-motion), transform var(--search-motion),
                 background-color 0.45s ease-in-out;
 }
+.u027 #cancel svg {
+    width: 32px;
+    height: 32px;
+    stroke-width: 1.3;
+}
 .u027.open #cancel {
     opacity: 1;
     transform: none;

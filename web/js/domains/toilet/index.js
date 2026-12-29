@@ -1,4 +1,5 @@
 import { $ } from '../../core/common.js';
+import { bindSheetDismiss } from '../../core/sheet.js';
 import { loadPlaces, createPlace, updatePlace, deletePlace } from './api/place.js';
 import {
     reportCount, submitReport, reportEntry, reportInbox, pendingReport, resolveReport,
@@ -40,30 +41,31 @@ export function createToiletDomain({
             }
         }
     }
-    $('#close-reports').onclick = () => reports.close();
-    reports.oncancel = (event) => {
-        if (reportBusy) event.preventDefault();
-    };
+    const closeReports = $('#close-reports'), submitReportButton = $('#reports .primary');
+    function setReportMode(writing) {
+        reportForm.hidden = submitReportButton.hidden = !writing;
+        moreReports.hidden = true;
+        $('#reports-title').textContent = writing ? '화장실 정보 신고' : '신고 내역';
+    }
     async function reportAction(action) {
         if (reportBusy) return;
         reportBusy = true;
         reportError.textContent = '';
-        $('#close-reports').disabled = moreReports.disabled = reportForm.querySelector('button').disabled = true;
+        closeReports.disabled = moreReports.disabled = submitReportButton.disabled = true;
         try {
             await action();
         } catch (error) {
             reportError.textContent = error.message;
         } finally {
             reportBusy = false;
-            $('#close-reports').disabled = moreReports.disabled = reportForm.querySelector('button').disabled = false;
+            closeReports.disabled = moreReports.disabled = submitReportButton.disabled = false;
         }
     }
     function openReport(place, data, markPending) {
         closeActions();
         reportForm.reset();
-        reportForm.hidden = false;
+        setReportMode(true);
         reportError.textContent = '';
-        $('#reports-title').textContent = '화장실 정보 신고';
         $('#report-place').textContent = place.title;
         // 정정 신고 · 선택한 화장실과 신고 내용을 전송한다.
         reportForm.onsubmit = (event) => {
@@ -79,7 +81,6 @@ export function createToiletDomain({
         };
         reports.showModal();
         reportForm.querySelector('.modal-body').scrollTop = 0;
-        reportForm.elements.message.focus();
     }
     function reportTime(timestamp, full = false) {
         const date = new Date(timestamp);
@@ -90,7 +91,7 @@ export function createToiletDomain({
         return date.toLocaleString('ko-KR', options);
     }
     function alertRow(alert) {
-        const row = element('button', '', 'report-row');
+        const row = element('button', '', 'sheet-card report-row');
         row.type = 'button';
         row.setAttribute('aria-haspopup', 'dialog');
         row.dataset.id = alert.id;
@@ -112,6 +113,9 @@ export function createToiletDomain({
         });
         return row;
     }
+    function showEmptyInbox() {
+        inbox.replaceChildren(element('p', '미처리 신고가 없습니다.', 'report-empty'));
+    }
     function finishReview() {
         const row = inbox.querySelector('[data-id="' + reportId + '"]');
         const next = row?.nextElementSibling || row?.previousElementSibling;
@@ -122,15 +126,15 @@ export function createToiletDomain({
             // 처리한 신고가 빠지면 이후 페이지의 항목이 한 칸씩 당겨진다.
             reportAction(() => loadReports(0));
         } else if (!inbox.childElementCount) {
-            inbox.textContent = '미처리 신고가 없습니다.';
+            showEmptyInbox();
         }
-        (next || $('#close-reports')).focus({ preventScroll: true });
+        (next || closeReports).focus({ preventScroll: true });
     }
     async function loadReports(page) {
         const { items, hasMore } = await reportInbox(page);
         if (!page) inbox.replaceChildren();
         inbox.append(...items.map(alertRow));
-        if (!inbox.childElementCount) inbox.textContent = '미처리 신고가 없습니다.';
+        if (!inbox.childElementCount) showEmptyInbox();
         moreReports.hidden = !hasMore;
         reportPage = page;
     }
@@ -142,7 +146,7 @@ export function createToiletDomain({
         bell.onclick = () => {
             closeActions();
             inbox.replaceChildren();
-            moreReports.hidden = true;
+            setReportMode(false);
             reports.showModal();
             inbox.scrollTop = 0;
             refreshCount();
@@ -153,13 +157,15 @@ export function createToiletDomain({
 
     const form = $('#add'),
         editor = $('#editor');
+    bindSheetDismiss(editor);
+    bindSheetDismiss(reports);
     let current, editing;
     // 목록 스와이프 · 수정 권한이 있으면 수정·삭제 버튼을, 일반 사용자에게는 신고 버튼을 추가한다.
     function attachActions(row, content, place, data) {
         if (!data.editable && admin !== 'false') return;
         const actions = element('div', '', 'row-actions');
         const modify = element('button', '수정'),
-            remove = element('button', '삭제');
+            remove = element('button', '삭제', 'action-danger');
         for (const [button, path] of [
             [modify, 'M14 5l5 5M4 15 15.5 3.5a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L9 20l-6 1Z'],
             [remove, 'M3 6h18M9 6V3h6v3M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14M10 10v7m4-7v7'],
@@ -173,7 +179,7 @@ export function createToiletDomain({
         let renderReport, statusTimer, statusVersion = 0;
         if (admin === 'false') {
             const report = element('button', '');
-            report.className = 'report-action';
+            report.className = 'report-action action-danger';
             report.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><span></span>';
             renderReport = (pending) => {
                 data.reportPending = report.disabled = pending;
@@ -288,7 +294,8 @@ export function createToiletDomain({
         passwordDrafts.clear();
         form.reset();
         editing = entry?.id;
-        $('#title').textContent = alert ? '신고 상세' : editing ? '화장실 수정' : '화장실 추가';
+        $('#title').hidden = !alert;
+        editor.setAttribute('aria-labelledby', alert ? 'title place' : 'place');
         $('#add .primary').textContent = alert ? '수정 반영' : editing ? '수정하기' : '저장하기';
         if (entry) {
             for (const key of ['memo', 'floor']) form.elements[key].value = entry[key] ?? '';
@@ -402,10 +409,6 @@ export function createToiletDomain({
     }
     form.querySelectorAll('.switch-track, .access-segments').forEach(enableControlDrag);
     form.onchange = sync;
-    $('#close').onclick = () => editor.close();
-    editor.oncancel = (e) => {
-        if ($('#add .primary').disabled) e.preventDefault();
-    };
     // 화장실 저장 · 신규 등록과 기존 정보 수정을 구분하고 저장 결과를 목록과 지도에 반영한다.
     form.onsubmit = async (e) => {
         e.preventDefault();

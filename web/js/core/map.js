@@ -23,7 +23,7 @@ export function createCamera({ map, maps, point, reduced, container, getOffset }
         map.setCenter(destination);
     }
     // Lucian UX/UI Prompt 262 · MIT © 2026 Seokwoooo
-    // 장소 이동 · 가까운 곳은 부드럽게 이동하고 더 높은 배율은 유지한다.
+    // 장소 이동 · 거리에 따라 부드럽게 이동하고 더 높은 배율은 유지한다.
     function panToPlace(destination, zoomIn, projection) {
         const start = map.getCenter();
         const dy = destination.lat() - start.lat();
@@ -32,15 +32,11 @@ export function createCamera({ map, maps, point, reduced, container, getOffset }
         const duration = Math.min(850, 320 + 100 * Math.log2(1 + meters / 250));
         // 먼저 축소하지 않고 지도 SDK가 확대 애니메이션을 처리할 수 있는 배율로 진입한다.
         let span = 0;
-        if (projection) {
+        if (zoomIn && projection) {
             const a = projection.fromCoordToOffset(start);
             const b = projection.fromCoordToOffset(destination);
             const size = map.getSize();
             span = Math.max(Math.abs(b.x - a.x) / size.width, Math.abs(b.y - a.y) / size.height);
-        }
-        // 여러 화면을 건너뛰면 중간 지점마다 타일을 요청하지 않고 목적지로 바로 이동한다.
-        if (span > 2) {
-            return jumpToPlace(destination, zoomIn);
         }
         function finishZoom() {
             panFrame = null;
@@ -704,10 +700,6 @@ export function startPlaceMap(createDomain) {
                         requestAnimationFrame(revealSelection);
                     }
                 });
-        } else {
-            const action = element('button', domain.labels.add, 'action');
-            action.onclick = () => domain.edit(place);
-            detail.append(action);
         }
         const content = element('div', '', 'row-content');
         const extra = element('div', '', 'row-extra');
@@ -722,13 +714,20 @@ export function startPlaceMap(createDomain) {
         // 목록 스와이프 · 저장된 장소에 도메인의 작업 버튼과 시트의 스와이프 동작을 연결한다.
         if (data) updateActions = domain.attachActions(row, content, place, data);
         rows.append(row);
-        let routeButton;
+        let rowAction;
         function highlight(active) {
-            // 길찾기 · 메모나 검색 결과의 등록 버튼을 덮어쓰지 않도록 별도로 추가한다.
-            if (active && !routeButton) {
-                routeButton = $('#directions-button').content.firstElementChild.cloneNode(true);
-                routeButton.onclick = () => openDirections(place);
-                clip.append(routeButton);
+            // 선택한 카드 하단에는 등록 여부에 따라 한 가지 작업만 표시한다.
+            if (active && !rowAction) {
+                if (data) {
+                    rowAction = $('#directions-button').content.firstElementChild.cloneNode(true);
+                    rowAction.onclick = () => openDirections(place);
+                } else {
+                    rowAction = element('button', domain.labels.add, 'action');
+                    rowAction.type = 'button';
+                    rowAction.setAttribute('aria-haspopup', 'dialog');
+                    rowAction.onclick = () => domain.edit(place);
+                }
+                clip.append(rowAction);
             }
             extra.inert = !active;
             row.classList.toggle('selected', active);

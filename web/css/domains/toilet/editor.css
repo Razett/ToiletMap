@@ -1,61 +1,68 @@
-/* 화장실 등록·수정 · 창 닫기 버튼과 입력 영역 */
-#close svg {
-    width: 19px;
-    height: 19px;
-    stroke-width: 1.6;
-}
-#add, #report-form {
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-}
-#close, #close-reports {
+/* 화장실 등록·수정 입력 영역 */
+#title {
     color: var(--dim);
-    margin-right: -8px;
+    font-size: 13px;
+    font-weight: 700;
 }
 #address {
     font-size: 14px;
 }
-#add .editor-section {
-    margin-top: 16px;
+/* 헤더와 첫 카드 사이 간격은 본문 상단 4px을 포함해 16px이다. */
+#editor > header:has(#title[hidden]) {
+    padding-bottom: 12px;
 }
-.editor-section {
-    min-width: 0;
-}
-.editor-section + .editor-section {
-    border-top: 1px solid var(--line);
-    padding-top: 10px;
+#access-title {
+    margin-bottom: 16px;
 }
 .editor-heading,
 .switch-row {
     display: flex;
     align-items: center;
     gap: 7px;
+}
+.switch-row {
     min-height: 44px;
 }
 .editor-heading {
     justify-content: space-between;
+    flex-wrap: wrap;
+    min-height: 28px;
+    row-gap: 0;
 }
-.editor-heading h3 {
+.editor-heading h4 {
     margin: 0;
-    font-size: 17px;
-    font-weight: 700;
-    letter-spacing: -0.03em;
-    color: var(--ink);
+    font-size: 15px;
+    letter-spacing: -.02em;
 }
-/* 부가 정보 · 층수, 평점, 휴지 비치 여부와 메모 배치 */
+.editor-heading .switch-row {
+    color: var(--dim);
+    font-size: 13px;
+    font-weight: 500;
+    gap: 4px;
+}
+.access-group + .access-group {
+    margin-top: 12px;
+    padding-top: 4px;
+    border-top: 1px solid var(--line);
+}
+/* 부가 정보 · 컨트롤의 터치 영역은 유지하고 행 사이에만 구분선을 둔다. */
 .extra-fields {
-    --control-width: min(200px, calc(100% - 84px));
+    --control-width: min(200px, calc(100% - 60px));
     --value-width: 44px;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    row-gap: 10px;
-    margin-top: 6px;
+}
+.extra-fields > * + * {
+    border-top: 1px solid var(--line);
+}
+.extra-fields > :is(.floor-field, .rating-field, .switch-row) {
+    padding-block: 5px;
 }
 .extra-fields .memo-field {
-    padding-top: 7px;
+    padding-top: 12px;
 }
 .extra-fields textarea {
+    display: block;
     margin-top: 8px;
 }
 /* 남녀 화장실 출입 정보 입력란 */
@@ -230,8 +237,8 @@
     --star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-1 -1 26 26'%3E%3Cpath d='M12 2 15.1 8.4 22.1 9.4 17 14.4 18.2 21.4 12 18 5.8 21.4 7 14.4 1.9 9.4 8.9 8.4Z' stroke='black' stroke-width='1.2' stroke-linejoin='round'/%3E%3C/svg%3E");
     -webkit-mask: var(--star) left center / 20% 100% repeat-x;
     mask: var(--star) left center / 20% 100% repeat-x;
-    background: linear-gradient(90deg, #e59b15 var(--fill), var(--track) var(--fill));
-
+    --rating-fill: linear-gradient(90deg, #e59b15 var(--fill), var(--track) var(--fill));
+    background: var(--rating-fill);
     pointer-events: none;
 }
 #add #score {
@@ -295,14 +302,21 @@
 }
 /* 출입 방식 선택 타일은 크기를 유지하고 조작 중에만 유리처럼 흐려진다. */
 @media not all and (prefers-reduced-transparency: reduce) {
+    [data-glass] #add .switch-track:not(.engaged)::after {
+        background-image: radial-gradient(ellipse 85% 65% at 25% 0%, var(--glass-top), transparent);
+    }
+    /* 별마다 반사광을 반복하고 점수의 채움 경계는 전체 폭을 기준으로 유지한다. */
+    [data-glass] #add .star-slider span {
+        background:
+            radial-gradient(ellipse 48% 34% at 37% 32%, #fff6, transparent) left center / 20% 100% repeat-x,
+            linear-gradient(165deg, transparent 50%, #7040001a 67%, #ffffff45 82%) left center / 20% 100% repeat-x,
+            var(--rating-fill);
+    }
     [data-glass] #add .access-segments::before {
         background:
             radial-gradient(ellipse 80% 55% at 12% 0%, var(--glass-top), transparent),
             radial-gradient(ellipse 70% 48% at 96% 100%, var(--glass-bottom), transparent),
             color-mix(in srgb, var(--paper) 84%, transparent);
-        box-shadow: inset 1px 1px 1px -0.5px color-mix(in srgb, var(--glass-top) 68%, transparent),
-                    inset -1px -1px 1px -0.5px color-mix(in srgb, var(--glass-bottom) 48%, transparent),
-                    var(--glass-hairline), 0 1px 3px #1017291a;
         transition: transform 260ms cubic-bezier(.22, 1, .36, 1);
     }
     [data-glass] #add .access-segments.engaged::before {
@@ -392,12 +406,38 @@
         background-image:
             radial-gradient(ellipse 70% 38% at 22% 0%, #ffffffb8, transparent),
             linear-gradient(145deg, #ffffff21, transparent 42% 68%, #ffffff42);
-        box-shadow: inset 0 1px 1px #ffffffe0, inset 0 0 0 1px #ffffff70,
-                    inset 0 -2px 4px #10172924, 0 2px 7px #10172940;
     }
 }
 @media (prefers-reduced-motion: no-preference) {
     #add .switch-track.engaged {
         --thumb-scale: 1.35;
     }
+}
+
+/* 출입 방식, 층수, 스위치에 공통 입력란과 같은 유리 테두리를 적용한다. */
+[data-glass] #add .access-segments {
+    padding: 3px;
+}
+[data-glass] #add .access-segments::before {
+    inset: 3px auto auto 3px;
+}
+[data-glass] #add :is(.floor-stepper, .access-segments, input[role='switch']),
+[data-glass] #add .access-segments::before,
+[data-glass] #add .switch-track::after {
+    border-width: 0;
+    box-shadow: var(--glass-control-rim);
+}
+
+/* 편집 폼의 컨트롤 크기에 맞춰 연속 곡선의 반경을 조정한다. */
+@supports (corner-shape: superellipse(1.4)) {
+    .floor-stepper, .floor-stepper button, .access-segments, .access-segments label,
+    .access-segments::before, .star-slider,
+    #add input:not([role='switch'], [type='radio'], [type='range']) {
+        corner-shape: var(--surface-corner);
+    }
+    .floor-stepper, .floor-stepper button { border-radius: 19px; }
+    .access-segments { border-radius: 18px; }
+    .access-segments::before, .access-segments label,
+    .star-slider:has(:focus-visible) { border-radius: 14px; }
+    #add input[type='checkbox']:not([role='switch']) { border-radius: 8px; }
 }
