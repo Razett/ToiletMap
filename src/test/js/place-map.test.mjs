@@ -161,25 +161,49 @@ test('카카오맵 모바일 웹은 위치 권한과 관계없이 HTTPS로 도�
     }
 });
 
-test('먼 장소를 선택하면 중간 좌표를 거치지 않고 도착 배율의 시트 여백을 반영한다', () => {
-    const coord = (lat, lng) => ({ lat: () => lat, lng: () => lng });
+test('먼 장소까지 부드럽게 이동하고 도착 배율의 시트 여백을 반영한다', t => {
+    class LatLng {
+        constructor(lat, lng) { this.lat = () => lat; this.lng = () => lng; }
+    }
+    let frame;
+    const previous = globalThis.requestAnimationFrame;
+    globalThis.requestAnimationFrame = fn => { frame = fn; return 1; };
+    t.after(() => {
+        if (previous) globalThis.requestAnimationFrame = previous;
+        else delete globalThis.requestAnimationFrame;
+    });
     for (const zoom of [17, 19]) {
         const calls = [];
         const map = {
-            getZoom: () => zoom, getCenter: () => coord(37, 127),
+            getZoom: () => zoom, getCenter: () => new LatLng(37, 127),
             getSize: () => ({ width: 390, height: 844 }),
             getProjection: () => ({
                 fromCoordToOffset: p => new Point(p.lng() * 10000, -p.lat() * 10000),
-                fromOffsetToCoord: p => coord(-p.y / 10000, p.x / 10000),
+                fromOffsetToCoord: p => new LatLng(-p.y / 10000, p.x / 10000),
             }),
-            setZoom: (z, animate) => calls.push([z, animate]),
+            morph: (p, z) => calls.push([p.lat(), p.lng(), z]),
             setCenter: p => calls.push([p.lat(), p.lng()]),
         };
         const camera = createCamera({
-            map, maps: { Point }, point: p => coord(p.lat, p.lng), reduced: { matches: false },
+            map, maps: { Point, LatLng }, point: p => new LatLng(p.lat, p.lng), reduced: { matches: false },
             container: {}, getOffset: () => [0, 120],
         });
         camera.pan({ lat: 36, lng: 128 }, true, true);
-        assert.deepEqual(calls, zoom < 18 ? [[18, false], [35.994, 128]] : [[35.988, 128]]);
+        assert.equal(calls.length, 0);
+        const now = performance.now();
+        frame(now + 400);
+        assert.ok(calls[0][1] > 127 && calls[0][1] < 128);
+        frame(now + 900);
+        assert.deepEqual(calls[1], zoom < 18 ? [35.994, 128, 18] : [35.988, 128]);
+    }
+});
+
+test('공통 지도 스타일은 화장실 전용 ID나 컨트롤에 의존하지 않는다', () => {
+    const css = new URL('../../../web/css/', import.meta.url);
+    const core = readdirSync(new URL('core/', css)).filter(name => name.endsWith('.css'));
+    const domainSelectors = /#(?:toilet-filter|editor|reports|report-form|inbox|add|floor)\b|\.(?:report-action|access-fields|access-segments|floor-stepper|memo-field|star-slider)\b/;
+    for (const file of [...core.map(name => 'core/' + name), 'pages/map.css']) {
+        const source = readFileSync(new URL(file, css), 'utf8');
+        assert.doesNotMatch(source, domainSelectors, file);
     }
 });

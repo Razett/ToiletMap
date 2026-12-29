@@ -29,7 +29,7 @@ dialog[open] {
 dialog::backdrop {
     background: rgb(0 0 0 / 60%);
 }
-/* 모달 제목과 닫기 버튼 */
+/* 모달 제목 */
 dialog > header {
     flex: none;
     height: 62px;
@@ -52,7 +52,13 @@ dialog > header {
     display: flex;
     gap: 10px;
     padding: 12px 0 16px;
-    border-top: 1px solid var(--line);
+}
+.modal-actions button {
+    flex: 1 1 0;
+    min-height: 50px;
+}
+.modal-actions button:not(.primary) {
+    background: var(--wash);
 }
 dialog [role='alert'] {
     flex: none;
@@ -60,7 +66,7 @@ dialog [role='alert'] {
 }
 /* 유리 테마의 폼과 목록은 불투명한 바탕을 유지한다. */
 /* 캡슐 버튼과 바깥 모서리의 중심을 맞추고 본문은 조금 더 안쪽에 둔다. */
-[data-glass] dialog:not(#directions) {
+[data-glass] dialog:not(:where(#directions)) {
     box-shadow: var(--glass-surface-shadow);
     --action-height: 50px;
     --action-inset: clamp(12px, 3.6vw, 15px);
@@ -81,31 +87,17 @@ dialog [role='alert'] {
     margin-inline: var(--action-outset);
     padding-block: 8px var(--action-inset);
     gap: 8px;
-    border-top: 0;
 }
-[data-glass] dialog .modal-actions button,
-[data-glass] #more-reports {
+[data-glass] dialog .modal-actions button {
     min-height: var(--action-height);
     border-radius: 999px;
-}
-[data-glass] #more-reports {
-    width: auto;
-    margin: 8px var(--action-outset) var(--action-inset);
-    border-top: 0;
-    background: var(--wash);
-}
-[data-glass] #reports:has(#more-reports[hidden]) #inbox:not(:empty) {
-    padding-bottom: 18px;
-}
-[data-glass] #cluster-options {
-    padding-bottom: 18px;
 }
 /* 본문과 함께 움직이는 두 배경이 스크롤 양 끝에서 해당 그림자를 가린다. */
 [data-glass] dialog .modal-body {
     --scroll-shade: rgb(0 0 0 / 10%);
     background:
-        linear-gradient(var(--paper) 50%, transparent) center top / 100% 24px no-repeat local,
-        linear-gradient(to top, var(--paper) 50%, transparent) center bottom / 100% 24px no-repeat local,
+        linear-gradient(var(--sheet-surface, var(--paper)) 50%, transparent) center top / 100% 24px no-repeat local,
+        linear-gradient(to top, var(--sheet-surface, var(--paper)) 50%, transparent) center bottom / 100% 24px no-repeat local,
         radial-gradient(ellipse 70% 100% at top, var(--scroll-shade), transparent) center top / 100% 10px no-repeat scroll,
         radial-gradient(ellipse 70% 100% at bottom, var(--scroll-shade), transparent) center bottom / 100% 10px no-repeat scroll;
 }
@@ -279,6 +271,13 @@ dialog [role='alert'] {
         --route-fill: rgb(0 0 0 / 10%);
         --route-tint: rgb(255 255 255 / 60%);
     }
+    /* 유리 뒤의 지도는 그대로 두고, 블러 위에서 창 바깥만 어둡게 한다. */
+    [data-glass] #directions::backdrop {
+        background: transparent;
+    }
+    [data-glass] #directions::after {
+        box-shadow: var(--glass-hairline), var(--route-shadow), 0 0 0 150vmax rgb(0 0 0 / 38%);
+    }
     [data-glass][data-theme='dark'] #directions {
         --route-fill: rgb(255 255 255 / 12%);
         --route-tint: rgb(32 32 32 / 64%);
@@ -293,5 +292,193 @@ dialog [role='alert'] {
             -webkit-backdrop-filter: none;
             backdrop-filter: none;
         }
+    }
+}
+
+/* 작업 시트는 기존 목록 위에서 화면 하단까지 이어진다. */
+.u336 dialog.task-sheet {
+    --viewport: var(--visible-height, 100dvh);
+    /* 모바일은 지도 헤더 상단까지 덮고 안전 영역을 남긴다. */
+    --sheet-gap: var(--top);
+    inset: calc(var(--visible-top, 0px) + var(--sheet-gap)) 0 auto;
+    margin: 0;
+    width: var(--sheet-width, 100%);
+    max-width: none;
+    height: calc(var(--viewport) - var(--sheet-gap));
+    max-height: none;
+    border-radius: var(--sheet-upper) var(--sheet-upper) 0 0;
+    padding: 0 max(20px, var(--right)) var(--bottom) max(20px, var(--left));
+    background: var(--sheet-surface, var(--paper));
+    box-shadow: 0 -6px 32px rgb(0 0 0 / 14%);
+    animation: none;
+    translate: 0 var(--pull-y, 0px);
+}
+@media (min-width: 760px) {
+    .u336 dialog.task-sheet {
+        /* 키보드가 보이면 본문을 조작할 수 있도록 위쪽 여백부터 줄인다. */
+        --sheet-gap: clamp(env(safe-area-inset-top, 0px), calc(var(--sheet-top) + var(--viewport) - 100dvh), var(--sheet-top));
+        left: var(--left);
+        right: auto;
+        height: calc(var(--viewport) - var(--sheet-gap) - var(--bottom));
+        border-radius: var(--sheet-upper) var(--sheet-upper) var(--sheet-lower) var(--sheet-lower);
+        padding: 0 20px 14px;
+        box-shadow: var(--shadow);
+    }
+}
+dialog.task-sheet::backdrop {
+    background: rgb(0 0 0 / 26%);
+}
+dialog.task-sheet > header {
+    height: auto;
+    position: relative;
+    min-height: var(--sheet-controls-height);
+    margin-inline: -2px;
+    padding: var(--handle-height) 0 var(--sheet-heading-gap);
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: grab;
+    gap: 12px;
+    border: 0;
+}
+dialog.task-sheet > header::before {
+    content: "";
+    position: absolute;
+    top: calc(var(--handle-height) / 2);
+    left: 50%;
+    translate: -50% -50%;
+    width: 48px;
+    height: 4px;
+    border-radius: 4px;
+    background: var(--dim);
+    opacity: .45;
+}
+.task-sheet.pulling > header { cursor: grabbing; }
+.task-sheet.pulling > header::before { opacity: .75; }
+.task-sheet > header > :first-child {
+    min-width: 0;
+}
+.task-sheet > header :is(h2, p) {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.task-sheet > header h2 {
+    font-size: 20px;
+    line-height: 1.35;
+}
+.task-sheet > header p {
+    margin-top: 3px;
+}
+dialog.task-sheet > header .sheet-close {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    corner-shape: round;
+    color: var(--ink);
+    background: var(--paper);
+}
+[data-glass] dialog.task-sheet > header .sheet-close {
+    background-image: linear-gradient(145deg, var(--glass-top), transparent 65%);
+}
+.task-sheet .sheet-close svg {
+    width: 30px;
+    height: 30px;
+    stroke-width: 1.3;
+}
+.task-sheet > form {
+    display: flex;
+    flex-direction: column;
+}
+.task-sheet > :is(form, .modal-body),
+.task-sheet form > .modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
+}
+.task-sheet > :is(form, .modal-body, footer, [role='alert']) {
+    width: 100%;
+    max-width: 680px;
+    align-self: center;
+}
+/* 작업 시트의 공통 카드 */
+.task-sheet {
+    --sheet-surface: var(--wash);
+    --section-shadow: 0 2px 10px rgb(24 40 68 / 5%);
+}
+[data-theme='dark'] .task-sheet {
+    --sheet-surface: #101012;
+    --section-shadow: 0 2px 10px rgb(0 0 0 / 18%);
+}
+.task-sheet .modal-actions button:not(.primary) {
+    background-color: var(--paper);
+}
+.u336 .task-sheet > form > .modal-body,
+.task-sheet > .modal-body {
+    padding-block: 4px 10px;
+    padding-inline: 12px;
+    margin-inline: -16px;
+}
+.task-sheet > .modal-body {
+    width: calc(100% + 32px);
+    max-width: 712px;
+}
+.sheet-card {
+    min-width: 0;
+    padding: clamp(12px, 4vw, 16px);
+    border-radius: 22px;
+    background: var(--paper);
+    box-shadow: var(--section-shadow);
+}
+@supports (corner-shape: superellipse(1.4)) {
+    .sheet-card {
+        corner-shape: var(--surface-corner);
+        border-radius: 27px;
+    }
+}
+.sheet-card:not([hidden]) + .sheet-card {
+    margin-top: 14px;
+}
+.sheet-card h3 {
+    margin: 0 0 8px;
+    font-size: 18px;
+    line-height: 1.35;
+    letter-spacing: -.03em;
+}
+dialog.task-sheet .modal-actions {
+    margin-inline: 0;
+    padding-block: 10px 0;
+}
+.task-sheet .modal-actions:not(:has(button:not([hidden]))) {
+    display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .u336 dialog.task-sheet {
+        --sheet-exit-duration: 230ms;
+        /* 닫을 때는 초반에 가속하고 화면 아래에서 감속한다. */
+        --sheet-exit: translate var(--sheet-exit-duration) cubic-bezier(.22, .02, .29, 1);
+        translate: 0 calc(100% + var(--bottom));
+        transition: var(--sheet-exit);
+    }
+    @supports (transition-behavior: allow-discrete) {
+        .u336 dialog.task-sheet {
+            transition: var(--sheet-exit),
+                        display var(--sheet-exit-duration) allow-discrete, overlay var(--sheet-exit-duration) allow-discrete;
+        }
+    }
+    /* 화면 하단에서 천천히 출발해 중간에 속도를 내고 도착 전에 감속한다. */
+    .u336 dialog.task-sheet[open] {
+        translate: 0 var(--pull-y, 0px);
+        transition: translate 360ms cubic-bezier(.38, 0, .32, 1);
+    }
+    .u336 dialog.task-sheet.closing[open] {
+        translate: 0 calc(100% + var(--bottom));
+        transition: var(--sheet-exit);
+    }
+    .u336 dialog.task-sheet.pulling {
+        transition: none;
+    }
+    @starting-style {
+        .u336 dialog.task-sheet[open] { translate: 0 calc(100% + var(--bottom)); }
     }
 }

@@ -1,4 +1,8 @@
 /* 목록 스와이프 · 일반 사용자의 신고 버튼 */
+[data-theme='dark'] .u336 .row-actions button.report-action {
+    color: #ffafb6;
+    background: #442c30;
+}
 .u336 .row .row-actions .report-action:disabled {
     background: var(--wash);
     color: var(--dim);
@@ -7,8 +11,12 @@
 }
 @media (hover: hover) and (pointer: fine) and (display-mode: browser) {
     :where(html:not(.standalone, .touch-input)) .report-row:hover {
-        background: var(--wash);
+        background: color-mix(in srgb, var(--paper) 96%, var(--ink));
     }
+}
+[data-theme='light'] .u336 .row .row-actions .report-action:disabled {
+    background: #e0e6ef;
+    color: #48576c;
 }
 /* 신고 내역 · 관리자 알림 버튼과 미처리 건수 */
 #alerts {
@@ -27,49 +35,34 @@
     font-size: 11px;
     line-height: 18px;
 }
-/* 정정 신고 입력창과 신고 내역 모달 크기 */
-#report-form .modal-body > strong {
-    display: block;
-    margin-bottom: 16px;
+/* 신고 대상과 입력란은 한 카드에 표시한다. */
+#report-place {
+    margin-bottom: 12px;
+}
+/* 본문 상단 4px과 함께 첫 카드까지 16px을 확보한다. */
+#reports > header {
+    padding-bottom: 12px;
 }
 #reports {
-    max-height: min(76dvh, 640px, var(--modal-space));
     overflow-wrap: anywhere;
 }
 #reports:has(#report-form:not([hidden])) #inbox {
     display: none;
 }
 /* 신고 내역 · 목록이 비었을 때의 안내와 신고 항목 */
-#inbox {
-    padding-block: 4px 10px;
-    color: var(--dim);
-    font-size: 14px;
-}
-#inbox:not(:has(button)):not(:empty) {
-    padding: 24px 0;
+.report-empty {
     text-align: center;
+    font-size: 14px;
 }
 .report-row {
     width: 100%;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    gap: 3px 10px;
-    padding: 11px 10px;
+    gap: 6px 10px;
     text-align: left;
-    border-radius: 10px;
     color: var(--ink);
     font-weight: 400;
-}
-.report-row + .report-row {
-    position: relative;
-}
-.report-row + .report-row::before {
-    content: "";
-    position: absolute;
-    inset: 0 10px auto;
-    height: 1px;
-    background: var(--line);
 }
 .report-heading {
     display: flex;
@@ -95,28 +88,17 @@
     color: var(--dim);
 }
 .report-row:active, :root:not(.pointer-focus) .report-row:focus-visible {
-    background: var(--wash);
+    background: color-mix(in srgb, var(--paper) 93%, var(--ink));
 }
 /* 신고 내역 더 보기 버튼 */
 #more-reports {
-    flex: none;
-    border-top: 1px solid var(--line);
-    border-radius: 0;
-    width: 100%;
     color: var(--blue);
 }
 /* 신고 내역에서 화장실 편집창을 열었을 때의 배경과 신고 내용 */
-body:has(#editor[open]) #reports[open] {
-    visibility: hidden;
-}
 body:has(#editor[open]) #reports::backdrop {
     background: transparent;
 }
 #report-note {
-    margin-top: 14px;
-    padding: 12px 14px;
-    border-radius: 14px;
-    background: var(--wash);
     font-size: 14px;
 }
 #report-note header {
@@ -131,16 +113,11 @@ body:has(#editor[open]) #reports::backdrop {
 }
 /* 신고 처리 버튼과 삭제된 장소의 편집 제한 */
 #dismiss-report {
-    flex: 0 0 42%;
-    background: var(--wash);
     color: var(--ink);
 }
 #add.deleted-place .editor-section,
 #add.deleted-place .primary {
     display: none;
-}
-#add.deleted-place #dismiss-report {
-    flex: 1;
 }
 @media (max-width: 350px) {
     .u027:has(#alerts:not([hidden])) > strong {

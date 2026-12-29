@@ -1,21 +1,31 @@
 <th:block th:fragment="dialog">
   <!-- 화장실 등록·수정 · 검색한 장소와 저장된 장소가 함께 쓰는 입력창 -->
-  <dialog id="editor" aria-labelledby="title">
-    <header><h2 id="title">화장실 추가</h2><button type="button" aria-label="닫기" id="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button></header>
+  <dialog class="task-sheet" id="editor" aria-labelledby="place" autofocus>
+    <header>
+      <div>
+        <span id="title" hidden>신고 상세</span>
+        <h2 id="place"></h2>
+        <p id="address"></p>
+      </div>
+      <button type="button" class="sheet-close" id="close" aria-label="닫기">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </header>
     <form id="add">
       <div class="modal-body">
-        <strong id="place"></strong><p id="address"></p>
         <!-- Lucian UX/UI Prompt 433 · MIT © 2026 Seokwoooo -->
         <!-- 신고 내역에서 편집창을 열면 신고 내용과 접수 시각을 표시한다. -->
-        <section id="report-note" hidden>
+        <section id="report-note" class="sheet-card" hidden>
           <header><strong>신고 내용</strong><time></time></header>
           <p></p>
         </section>
-        <!-- 남녀 화장실 출입 정보 입력란을 같은 양식으로 구성한다. -->
-        <th:block th:replace="~{domains/toilet/editor :: access('man', '남자')}"></th:block>
-        <th:block th:replace="~{domains/toilet/editor :: access('woman', '여자')}"></th:block>
-        <section class="editor-section">
-          <div class="editor-heading"><h3>부가 정보</h3></div>
+        <section class="sheet-card editor-section" aria-labelledby="access-title">
+          <h3 id="access-title">출입 정보</h3>
+          <th:block th:replace="~{domains/toilet/editor :: access('man', '남자')}"></th:block>
+          <th:block th:replace="~{domains/toilet/editor :: access('woman', '여자')}"></th:block>
+        </section>
+        <section class="sheet-card editor-section" aria-labelledby="extra-title">
+          <h3 id="extra-title">부가 정보</h3>
           <div class="extra-fields">
             <!-- 층수 조절 · 직접 입력하거나 한 층씩 이동한다. -->
             <div class="floor-field">
@@ -24,7 +34,7 @@
                 <button type="button" id="floor-down" aria-label="층수 낮추기" aria-controls="floor">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
                 </button>
-                <input id="floor" type="number" name="floor" placeholder="지하 1층은 -1" min="-99" max="999">
+                <input class="stepper-input" id="floor" type="number" name="floor" placeholder="지하 1층은 -1" min="-99" max="999">
                 <button type="button" id="floor-up" aria-label="층수 높이기" aria-controls="floor">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>
                 </button>
@@ -43,7 +53,7 @@
             <label class="switch-row" id="paper-label">휴지 비치
               <span class="switch-track"><input type="checkbox" name="paperAvailable" role="switch"></span>
             </label>
-            <label class="memo-field">메모<textarea name="memo" maxlength="512" rows="2" placeholder="출입 방법이나 위치를 남겨 주세요"></textarea></label>
+            <label class="memo-field">메모<textarea class="sheet-field" name="memo" maxlength="512" rows="2" placeholder="출입 방법이나 위치를 남겨 주세요"></textarea></label>
           </div>
         </section>
       </div>
@@ -58,9 +68,9 @@
 </th:block>
 
 <th:block th:fragment="access(key, label)">
-  <section class="editor-section">
+  <section class="access-group">
     <div class="editor-heading">
-      <h3 th:id="|${key}-title|" th:text="|${label} 화장실|"></h3>
+      <h4 th:id="|${key}-title|" th:text="|${label} 화장실|"></h4>
       <!-- 남자 화장실과 동일한 출입 정보를 사용하는 경우 -->
       <label th:if="${key == 'woman'}" class="switch-row">남자와 동일
         <span class="switch-track"><input type="checkbox" role="switch" name="same" aria-label="여자 화장실도 남자 화장실과 동일" aria-controls="woman"></span>
@@ -68,7 +78,7 @@
     </div>
     <!-- 출입 방식 · 비밀번호를 입력하거나 열쇠 필요를 선택한다. -->
     <fieldset class="access-fields" th:id="${key == 'woman' ? key : null}" th:attr="aria-labelledby=|${key}-title|">
-      <input th:attr="aria-label=|${label} 화장실 비밀번호|" th:name="|${key}PW|" maxlength="10" required placeholder="비밀번호">
+      <input class="sheet-field rounded-field" th:attr="aria-label=|${label} 화장실 비밀번호|" th:name="|${key}PW|" maxlength="10" required placeholder="비밀번호">
       <div class="access-segments">
         <label>
           <input type="radio" th:name="|${key}NeedKey|" aria-label="비밀번호" title="비밀번호" value="false" checked>

@@ -6,10 +6,11 @@
 <th:block th:fragment="clusters">
   <!-- 마커 선택 · 겹친 장소 중 하나를 고르는 창 -->
   <dialog class="u381" id="cluster-places" aria-labelledby="cluster-heading">
-    <header><h2 id="cluster-heading">가까운 장소</h2>
-      <form method="dialog"><button aria-label="닫기"><svg viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button></form>
-    </header>
+    <header><h2 id="cluster-heading">가까운 장소</h2></header>
     <div id="cluster-options" class="modal-body"></div>
+    <form method="dialog" class="modal-actions">
+      <button type="submit">닫기</button>
+    </form>
   </dialog>
 </th:block>
 

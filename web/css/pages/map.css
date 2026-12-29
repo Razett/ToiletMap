@@ -1,6 +1,7 @@
 /* 모바일은 외곽선을 한 번만 그리고 블러는 시트 본체에서 처리한다. */
 @media (max-width: 759.98px) {
     .u336 {
+        --sheet-upper: 34px;
         --sheet-bottom: max(8px, env(safe-area-inset-bottom, 0px));
         --feed-bottom: 16px;
     }
@@ -23,7 +24,7 @@
             max(var(--side), env(safe-area-inset-left));
         z-index: 2;
         pointer-events: none;
-        --curve: 34px;
+        --curve: var(--sheet-upper);
         --lower-curve: var(--curve);
         /* 폭이 좁아질 때 위아래 곡선을 접힌 시트 높이의 절반으로 맞춘다. */
         --top-radius: calc(var(--curve) + (var(--pill-radius, 34px) - var(--curve)) * var(--fold));
@@ -38,7 +39,7 @@
         border-radius: 0 0 var(--bottom-radius) var(--bottom-radius);
     }
     .u336 .sheet-shadow {
-        top: calc(var(--top) + 74px);
+        top: var(--sheet-top);
         border-radius: var(--top-radius) var(--top-radius) var(--bottom-radius) var(--bottom-radius);
         background: var(--paper);
         box-shadow: var(--shadow);
@@ -67,23 +68,30 @@
     }
     .u336 #sheet::after { content: none; }
     #locate { right: 6px; box-shadow: var(--glass-hairline); }
-    #handle { min-height: 20px; height: 20px; }
-    #handle::before { height: 4px; width: 48px; }
-    #sheet > header { cursor: grab; }
-    #sheet .pull-refresh { top: 68px; }
     #feed {
         /* 접힐 때 프레임만 좁히고 목록의 줄바꿈과 스크롤 높이는 유지한다. */
         margin-left: calc(max(8px, env(safe-area-inset-left)) - max(var(--side), env(safe-area-inset-left)));
         margin-right: calc(max(8px, env(safe-area-inset-right)) - max(var(--side), env(safe-area-inset-right)));
-        height: calc(100% - 68px);
         padding-bottom: var(--feed-bottom);
         scroll-padding-bottom: var(--feed-bottom);
     }
 }
 /* 넓은 화면에서는 검색창과 목록을 왼쪽에 배치한다. */
 @media (min-width: 760px) {
+    .u336 {
+        --sheet-top: calc(var(--top) + 132px);
+        --sheet-width: 440px;
+        --sheet-upper: 26px;
+        --sheet-lower: 24px;
+        --handle-color: var(--dim);
+    }
+    #sheet > header { padding-inline: 4px; }
+    #sheet > header h1 {
+        font-size: 20px;
+        line-height: 1.35;
+    }
     .u336 .u027 {
-        width: 440px;
+        width: var(--sheet-width);
         right: auto;
     }
     .u336 .u336-dim {
@@ -92,22 +100,21 @@
     /* 현 위치 버튼에 지도 배경이 비치도록 바깥 틀에 필터를 적용하지 않는다. */
     .u336 .sheet-shadow,
     .u336 .sheet-frame {
-        --sheet-top: calc(var(--top) + 132px);
         display: block;
         position: absolute;
         z-index: 2;
         inset: 0 auto var(--bottom) var(--left);
-        width: 440px;
+        width: var(--sheet-width);
         pointer-events: none;
     }
     .u336 .sheet-shadow {
         top: var(--sheet-top);
-        border-radius: 26px 26px 24px 24px;
+        border-radius: var(--sheet-upper) var(--sheet-upper) var(--sheet-lower) var(--sheet-lower);
         box-shadow: var(--shadow);
     }
     .u336 .sheet-frame {
         overflow: clip;
-        border-radius: 0 0 24px 24px;
+        border-radius: 0 0 var(--sheet-lower) var(--sheet-lower);
     }
     #map-error {
         left: calc(50% + 220px);
@@ -116,7 +123,6 @@
     #sheet {
         box-shadow: none;
         pointer-events: auto;
-        height: calc(100% - var(--sheet-top));
     }
 }
 @media (max-width: 359px) {
@@ -145,6 +151,11 @@
     .u027::before { transition: none; }
 }
 
+[data-glass] #rows .row-actions button {
+    box-shadow: var(--glass-rim-top), var(--glass-rim-bottom),
+                inset 0 0 0 .5px color-mix(in srgb, currentColor 16%, transparent);
+}
+
 /* 글래스 시트 · 지도 위에 한 장만 흐리게 처리해 현 위치 버튼과 목록은 선명하게 둔다. */
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
     /* 반사는 표면의 투명도와 분리하고 모서리 안쪽에만 그린다. */
@@ -167,12 +178,13 @@
     }
     [data-glass] .u336 {
         --sheet-tint: rgb(255 255 255 / 44%);
+        --sheet-edge: rgb(255 255 255 / 80%);
     }
     [data-glass][data-theme='dark'] .u336 {
         --sheet-tint: rgb(var(--glass-dark-rgb) / 50%);
+        --sheet-edge: rgb(255 255 255 / 23%);
     }
     [data-glass] #sheet {
-        --sheet-edge: rgb(255 255 255 / 80%);
         --sheet-divider: rgb(0 0 0 / 13%);
         --filter-tint: rgb(255 255 255 / 26%);
         --menu-tint: rgb(255 255 255 / 74%);
@@ -182,7 +194,6 @@
         background: transparent;
     }
     [data-glass][data-theme='dark'] #sheet {
-        --sheet-edge: rgb(255 255 255 / 23%);
         --sheet-divider: rgb(255 255 255 / 15%);
         --filter-tint: rgb(var(--glass-dark-rgb) / 32%);
         --menu-tint: rgb(32 32 32 / 76%);
@@ -210,6 +221,9 @@
     }
     [data-glass] #sheet { outline: none; }
     @media (min-width: 760px) {
+        [data-glass] .u336 dialog.task-sheet {
+            box-shadow: var(--glass-surface-shadow);
+        }
         [data-glass] .u336 .sheet-shadow {
             box-shadow: var(--glass-hairline), var(--shadow);
         }
@@ -243,7 +257,7 @@
     [data-glass][data-theme='dark'] #sheet .sheet-filter {
         --ink: #f5f5f5;
     }
-    [data-glass] #sheet #toilet-filter {
+    [data-glass] #sheet .sheet-filter > button[aria-haspopup] {
         color: var(--dim);
     }
     /* 메뉴를 여는 동안에도 블러가 목록을 샘플링할 수 있도록 부모의 투명도는 유지한다. */
@@ -274,7 +288,7 @@
     [data-glass] #sheet #filter-menu button:is(:focus-visible, :active) {
         background: var(--row-hover);
     }
-    [data-glass] #rows .directions {
+    [data-glass] #rows .row-clip > button {
         background: var(--menu-tint);
     }
     @media (hover: hover) and (pointer: fine) and (display-mode: browser) {
@@ -297,21 +311,18 @@
     [data-glass] #rows .revealed:not(.actions-pending):not(:has(.sliding)) .row-actions {
         clip-path: inset(-8px);
     }
-    [data-glass] #rows .row-actions button:enabled {
-        box-shadow: inset 0 0 0 .5px color-mix(in srgb, currentColor 16%, transparent);
-    }
     [data-glass][data-theme='dark'] #rows .row-actions button:enabled {
         --action-color: var(--blue);
         color: color-mix(in srgb, var(--action-color) 82%, white);
         background: color-mix(in srgb, var(--action-color) 12%, #292929);
     }
-    [data-glass][data-theme='dark'] #rows .row-actions button:enabled:is(:nth-child(2), .report-action) {
+    [data-glass][data-theme='dark'] #rows .row-actions button:enabled.action-danger {
         --action-color: var(--error);
     }
     [data-glass][data-theme='light'] #rows .row-actions button:enabled {
         background: #dce9ff;
     }
-    [data-glass][data-theme='light'] #rows .row-actions button:enabled:is(:nth-child(2), .report-action) {
+    [data-glass][data-theme='light'] #rows .row-actions button:enabled.action-danger {
         color: #b03b46;
         background: #ffe0e3;
     }
@@ -330,16 +341,19 @@
             background-color: var(--row-hover);
         }
     }
+    [data-glass][data-theme='light'] #rows .selected .row-content {
+        --selected-edge: rgb(255 255 255 / 28%);
+    }
     [data-glass] #rows .selected .row-content {
         background: var(--search-chip);
-        box-shadow: inset 0 1px 1px var(--rim-glow), inset 0 -1px 1px var(--chip-edge);
+        box-shadow: inset 0 1px 1px var(--rim-glow), inset 0 0 0 0.5px var(--selected-edge, var(--chip-edge));
     }
 }
 /* 투명도 줄이기를 명시한 경우에만 불투명한 표면으로 전환한다. */
 @media (prefers-reduced-transparency: reduce) {
     [data-glass] #sheet,
     [data-glass] #filter-menu,
-    [data-glass] #rows .directions {
+    [data-glass] #rows .row-clip > button {
         background: var(--paper);
     }
     [data-glass] #sheet::before,
@@ -360,7 +374,7 @@
 .theme-changing .u027 #cancel,
 .theme-changing #locate,
 .theme-changing #rows .row-content,
-.theme-changing #rows .directions {
+.theme-changing #rows .row-clip > button {
     transition: none;
 }
 
@@ -383,4 +397,11 @@
 }
 @media (min-width: 760px) {
     #map .map-credit { translate: calc(var(--left) + 450px) -6px; }
+}
+
+@media (min-width: 760px) {
+    .u336 #handle::before {
+        background: var(--handle-color);
+        box-shadow: none;
+    }
 }

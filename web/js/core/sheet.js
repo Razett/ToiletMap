@@ -165,6 +165,7 @@ export function createSheet({ desktop, reduced, positionCredits, checkMore, reve
         // 변환으로 움직이는 내용과 레이아웃으로 그리는 테두리를 같은 물리 픽셀에 맞춘다.
         const renderedY = desktop.matches ? y : Math.min(Math.round(y * pixelRatio) / pixelRatio, stops[0]);
         if (renderedY === lastOffset) return;
+        const firstPaint = lastOffset === undefined;
         lastOffset = renderedY;
         const offset = renderedY.toFixed(2) + 'px';
         sheet.style.transform = 'translate3d(0,' + offset + ',0)';
@@ -191,6 +192,7 @@ export function createSheet({ desktop, reduced, positionCredits, checkMore, reve
             solid.style.opacity = opacity.toFixed(3);
             lastOpacity = opacity;
         }
+        if (firstPaint) searchLayer.classList.add('sheet-ready');
     }
     function settle() {
         moving = false;
@@ -442,4 +444,57 @@ export function createFilter({ domain, panel, onChange }) {
     document.addEventListener('focusin', dismissFilter);
     window.addEventListener('resize', () => closeFilter());
     return { filter, filterLabel, closeFilter };
+}
+
+// 편집·신고 시트의 헤더만 끌 수 있게 해 본문 스크롤과 분리한다.
+export function bindSheetDismiss(sheet) {
+    const header = sheet.querySelector('header');
+    const close = header.querySelector('.sheet-close');
+    let drag;
+
+    // 기본 닫기 동작으로 시트가 사라지기 전에 현재 위치에서 끝까지 내린다.
+    close.onclick = async () => {
+        if (!sheet.open || close.disabled || sheet.inert) return;
+        sheet.inert = true;
+        reset();
+        sheet.classList.add('closing');
+        const slide = sheet.getAnimations().find(animation => animation.transitionProperty === 'translate');
+        if (slide) await slide.finished.catch(() => {});
+        sheet.close();
+        sheet.classList.remove('closing');
+        sheet.inert = false;
+    };
+    sheet.oncancel = event => {
+        event.preventDefault();
+        close.click();
+    };
+
+    function reset() {
+        drag = null;
+        sheet.classList.remove('pulling');
+        sheet.style.removeProperty('--pull-y');
+    }
+    header.onpointerdown = event => {
+        if (drag || event.button !== 0 || close.disabled || event.target.closest('button')) return;
+        header.setPointerCapture(event.pointerId);
+        drag = { id: event.pointerId, start: event.clientY, time: event.timeStamp };
+    };
+    header.onpointermove = event => {
+        if (drag?.id !== event.pointerId) return;
+        const distance = Math.max(0, event.clientY - drag.start);
+        sheet.classList.add('pulling');
+        sheet.style.setProperty('--pull-y', distance + 'px');
+    };
+    header.onpointerup = event => {
+        if (drag?.id !== event.pointerId) return;
+        const distance = event.clientY - drag.start;
+        const flick = distance > 36 && distance > (event.timeStamp - drag.time) * .7;
+        const dismiss = flick || distance >= Math.min(120, sheet.offsetHeight * .25);
+        reset();
+        if (dismiss && !close.disabled) close.click();
+    };
+    header.onpointercancel = header.onlostpointercapture = event => {
+        if (drag?.id === event.pointerId) reset();
+    };
+    sheet.addEventListener('close', reset);
 }

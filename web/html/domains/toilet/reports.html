@@ -1,20 +1,27 @@
 <th:block th:fragment="dialog">
-  <!-- 신고 내역 · 일반 사용자와 관리자가 함께 쓰는 모달 -->
-  <dialog id="reports" aria-labelledby="reports-title">
-    <header><h2 id="reports-title">신고 내역</h2>
-      <button type="button" id="close-reports" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
+  <!-- 신고 내역 · 일반 사용자와 관리자가 함께 쓰는 시트 -->
+  <dialog class="task-sheet" id="reports" aria-labelledby="reports-title" autofocus>
+    <header>
+      <h2 id="reports-title">신고 내역</h2>
+      <button type="button" class="sheet-close" id="close-reports" aria-label="닫기">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
     </header>
     <!-- 목록 스와이프 · 일반 사용자가 신고 버튼을 눌렀을 때 여는 정정 신고 폼 -->
     <form id="report-form" hidden>
       <div class="modal-body">
-        <strong id="report-place"></strong>
-        <label>신고 내용<textarea name="message" maxlength="512" required rows="4" placeholder="잘못된 정보와 수정할 내용을 알려 주세요"></textarea></label>
+        <section class="sheet-card" aria-labelledby="report-place">
+          <h3 id="report-place"></h3>
+          <label>신고 내용<textarea class="sheet-field rounded-field" name="message" maxlength="512" required rows="4" placeholder="잘못된 정보와 수정할 내용을 알려 주세요"></textarea></label>
+        </section>
       </div>
-      <footer class="modal-actions"><button class="primary">신고하기</button></footer>
     </form>
     <!-- 관리자의 미처리 신고 목록과 추가 조회 버튼 -->
     <div id="inbox" class="modal-body"></div>
-    <button id="more-reports" hidden>더 보기</button>
     <p role="alert"></p>
+    <footer class="modal-actions">
+      <button type="button" id="more-reports" hidden>더 보기</button>
+      <button type="submit" form="report-form" class="primary" hidden>신고하기</button>
+    </footer>
   </dialog>
 </th:block>

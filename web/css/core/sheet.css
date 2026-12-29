@@ -1,3 +1,7 @@
+/* 첫 위치를 측정할 수 있도록 레이아웃은 유지하고 본체와 그림자를 함께 표시한다. */
+.u336:not(.sheet-ready) :is(.sheet-frame, .sheet-shadow) {
+    visibility: hidden;
+}
 /* 바텀시트 · 검색창이 열려도 드래그 위치와 멈춘 높이를 유지한다. */
 .u336 #sheet,
 .u336 .sheet-shadow {
@@ -31,19 +35,28 @@
     display: contents;
 }
 /* 바텀시트 본체와 상단 제목 영역 */
+.u336 {
+    --sheet-top: calc(var(--top) + 74px);
+    --handle-height: 20px;
+    --sheet-heading-gap: 4px;
+    --sheet-heading-height: calc(44px + var(--sheet-heading-gap));
+    --sheet-controls-height: calc(var(--handle-height) + var(--sheet-heading-height));
+}
 #sheet {
     position: absolute;
     z-index: 2;
     bottom: 0;
     left: 0;
     right: 0;
-    border-radius: 26px 26px 0 0;
-    height: calc(100% - var(--top) - 74px);
-    transform: translate3d(0, 55%, 0);
-
+    border-radius: var(--sheet-upper) var(--sheet-upper) 0 0;
+    height: calc(100% - var(--sheet-top));
     padding: 0 var(--right) 0 var(--left);
 }
+#sheet .pull-refresh { top: var(--sheet-controls-height); }
 .u336 #sheet > header {
+    height: var(--sheet-heading-height);
+    padding-bottom: var(--sheet-heading-gap);
+    cursor: grab;
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
@@ -163,7 +176,8 @@
 /* 바텀시트 높이를 조절하는 손잡이 */
 #handle {
     width: 100%;
-    min-height: 44px;
+    height: var(--handle-height);
+    min-height: var(--handle-height);
     display: block;
     touch-action: none;
     cursor: grab;
@@ -177,8 +191,8 @@
     content: '';
     display: block;
     margin: auto;
-    width: 42px;
-    height: 5px;
+    width: 48px;
+    height: 4px;
     background: var(--dim);
     opacity: 0.45;
     border-radius: 4px;
@@ -201,7 +215,7 @@ header h2 {
     font-size: 14px;
 }
 #feed {
-    height: calc(100% - 92px);
+    height: calc(100% - var(--sheet-controls-height));
     overflow: auto;
     overscroll-behavior: contain;
     padding-bottom: calc(12px + var(--bottom));
@@ -271,7 +285,7 @@ header h2 {
     visibility: hidden;
     transition: visibility 0s 0.22s;
 }
-/* 목록 스와이프 · 신고 또는 수정·삭제 버튼의 위치와 크기 */
+/* 목록 스와이프 · 작업 버튼의 위치와 크기 */
 .u336 .row-actions {
     position: absolute;
     right: 0;
@@ -346,21 +360,18 @@ header h2 {
     height: 21px;
     stroke-width: 1.65;
 }
-.u336 .row-actions button:last-child {
+/* 강조 색상은 버튼 순서가 아니라 도메인에서 지정한 역할을 따른다. */
+.u336 .row-actions button.action-danger {
     color: #b03b46;
     background: #ffedef;
 }
-[data-theme='dark'] .u336 .row-actions button:not(.report-action) {
+[data-theme='dark'] .u336 .row-actions button {
     --action-color: var(--blue);
     color: color-mix(in srgb, var(--action-color) 82%, white);
     background: color-mix(in srgb, var(--action-color) 12%, #292929);
 }
-[data-theme='dark'] .u336 .row-actions button:nth-child(2):not(.report-action) {
+[data-theme='dark'] .u336 .row-actions button.action-danger {
     --action-color: var(--error);
-}
-[data-theme='dark'] .u336 .row-actions .report-action {
-    color: #ffafb6;
-    background: #442c30;
 }
 .u336 .row :focus-visible {
     outline-offset: -3px;
@@ -417,7 +428,8 @@ header h2 {
     gap: 7px;
     min-width: 0;
 }
-.u336 .row.selected {
+.u336 .row.selected,
+.u336 #rows .row.selected + .row {
     border-color: transparent;
 }
 .detail {
@@ -425,11 +437,7 @@ header h2 {
     font-size: 14px;
     white-space: pre-wrap;
 }
-.action {
-    padding: 0 14px;
-    background: var(--paper);
-}
-/* 길찾기 · 선택한 카드의 메모 아래에 아이콘과 버튼을 배치한다. */
+/* 선택한 카드 하단에 길찾기 또는 등록 버튼을 배치한다. */
 .row-extra {
     display: grid;
     grid-template-rows: 0fr;
@@ -446,7 +454,7 @@ header h2 {
         transition: grid-template-rows 220ms cubic-bezier(.22, .8, .26, 1);
     }
 }
-.row-content .directions {
+.row-content .row-clip > button {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -456,6 +464,9 @@ header h2 {
     background: var(--paper);
     color: var(--blue);
     font-size: 14px;
+}
+[data-glass] .row-content .row-clip > button {
+    border-radius: 999px;
 }
 .directions svg {
     margin: 0;

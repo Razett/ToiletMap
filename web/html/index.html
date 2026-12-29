@@ -3,14 +3,14 @@
 <head th:replace="~{core/base :: head('ToiletMap', ~{::link})}">
   <!-- 지도 공통 스타일과 화면 크기별 배치 -->
   <link rel="stylesheet" href="/css/core/map.css">
-  <link rel="stylesheet" href="/css/core/search.css?v=206">
-  <link rel="stylesheet" href="/css/core/sheet.css?v=194">
-  <link rel="stylesheet" href="/css/core/dialog.css?v=201">
-  <link rel="stylesheet" href="/css/pages/map.css?v=206">
+  <link rel="stylesheet" href="/css/core/search.css?v=247">
+  <link rel="stylesheet" href="/css/core/sheet.css?v=261">
+  <link rel="stylesheet" href="/css/core/dialog.css?v=262">
+  <link rel="stylesheet" href="/css/pages/map.css?v=261">
   <!-- 화장실 목록 카드와 편집 및 신고 화면 스타일 -->
   <link rel="stylesheet" href="/css/domains/toilet/card.css">
-  <link rel="stylesheet" href="/css/domains/toilet/editor.css?v=133">
-  <link rel="stylesheet" href="/css/domains/toilet/reports.css">
+  <link rel="stylesheet" href="/css/domains/toilet/editor.css?v=261">
+  <link rel="stylesheet" href="/css/domains/toilet/reports.css?v=261">
 </head>
 <body class="home" th:attr="data-admin=${admin}">
   <div class="page-layer u336">
@@ -20,7 +20,7 @@
     <th:block th:replace="~{domains/toilet/map :: icons}"></th:block>
     <!-- 바텀시트 · 저장한 화장실 목록과 목록 필터 -->
     <th:block th:replace="~{core/sheet :: sheet('저장한 화장실', ~{domains/toilet/map :: filters})}"></th:block>
-    <!-- 마커 선택, 신고 내역, 화장실 등록·수정 모달 -->
+    <!-- 마커 선택 창과 신고·장소 편집 시트 -->
     <th:block th:replace="~{core/map :: clusters}"></th:block>
     <th:block th:replace="~{core/map :: directions}"></th:block>
     <th:block th:replace="~{domains/toilet/reports :: dialog}"></th:block>

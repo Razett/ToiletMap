@@ -25,6 +25,7 @@ if (typeof document !== 'undefined') {
         if (event.pointerType === 'mouse') document.documentElement.classList.remove('touch-input');
     }, true);
     document.addEventListener('keydown', (event) => {
+        if (event.key === 'Tab') document.documentElement.classList.remove('touch-input');
         if (event.key === 'Tab' || event.key.startsWith('Arrow') || event.key === 'Enter' || event.key === ' ')
             document.documentElement.classList.remove('pointer-focus');
     }, true);

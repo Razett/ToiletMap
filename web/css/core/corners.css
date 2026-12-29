@@ -3,17 +3,13 @@
     /* 기존 원호의 둥근 정도를 유지하면서 직선에서 곡선으로 부드럽게 연결한다. */
     :root { --surface-corner: superellipse(1.45); }
 
-    /* 지도 SDK의 컨트롤, 원형 버튼, 스위치와 캡슐은 대상에서 제외한다. */
-    :is(.login .card, .login button, dialog, dialog > header button, #toast,
+    /* 지도 SDK의 컨트롤, 원형 버튼, 스위치와 일반 캡슐은 대상에서 제외한다. */
+    :is(.login .card, .login button, dialog, dialog > header button:not(.sheet-close), #toast,
         #refresh-hint, .pull-demo, .u027-pop, .u027 li, #filter-menu, #filter-menu button,
         #sheet, .sheet-frame, .sheet-shadow, .row-content, .row-actions button, .pick,
-        .directions, #toilet-filter, #report-note, .report-row, .floor-stepper,
-        .floor-stepper button, .access-segments, .access-segments label, .star-slider,
-        #directions img, #add input:not([role='switch'], [type='radio'], [type='range']),
-        #login input, #report-form textarea),
+        .sheet-filter > button, #directions img, #login input, .rounded-field),
     :root:not([data-glass]) :is(.u027, .u027-nav button, #search, #find, #cancel,
-        .modal-actions button, #directions a, #directions button),
-    .access-segments::before {
+        .modal-actions button, .row-clip > button, #directions a, #directions button) {
         corner-shape: var(--surface-corner);
     }
 
@@ -26,18 +22,13 @@
     }
 
     .login .card { border-radius: 36px; }
-    .login button, dialog > header button, .floor-stepper, .floor-stepper button,
-    #report-note, #toilet-filter, .directions,
-    :root:not([data-glass]) :is(.modal-actions button, #directions a, #directions button,
+    .login button, dialog > header button:not(.sheet-close), .sheet-filter > button,
+    :root:not([data-glass]) :is(.modal-actions button, .row-clip > button, #directions a, #directions button,
         .u027-nav button, #search, #find) { border-radius: 19px; }
-    #login input, #add .access-fields > input, #report-form textarea,
-    .access-segments { border-radius: 18px; }
-    .access-segments::before, .access-segments label, .report-row,
-    .star-slider:has(:focus-visible) { border-radius: 14px; }
-    #add input[type='checkbox']:not([role='switch']) { border-radius: 8px; }
+    #login input, .sheet-field.rounded-field { border-radius: 18px; }
 
     dialog, #directions { border-radius: 36px; }
-    [data-glass] dialog:not(#directions) {
+    [data-glass] dialog:not(#directions, .task-sheet) {
         border-radius: calc(var(--action-height) / 2 + var(--action-inset) + 10px);
     }
     [data-glass] #directions { border-radius: 44px; }
@@ -53,11 +44,17 @@
 
     /* 항상 보이는 하단은 프레임, 위쪽은 이동하는 시트가 그린다. */
     @media (max-width: 759.98px) {
+        .u336 {
+            --sheet-upper: 42px;
+            --sheet-exponent: 1.4;
+        }
+        .u336 dialog.task-sheet {
+            --surface-corner: superellipse(var(--sheet-exponent));
+        }
         /* 최소화할 때 네 모서리가 모두 원호(superellipse(1))에 도달하도록 한다. */
         .u336 .sheet-frame, .u336 .sheet-shadow {
-            --sheet-arc: superellipse(calc(1.4 - .4 * var(--sheet-collapse, 0)));
+            --sheet-arc: superellipse(calc(var(--sheet-exponent) - .4 * var(--sheet-collapse, 0)));
             --surface-corner: var(--sheet-arc);
-            --curve: 42px;
         }
         .standalone .u336 :is(.sheet-frame, .sheet-shadow) {
             --lower-arc: superellipse(calc(1.2 - .2 * var(--sheet-collapse, 0)));
@@ -66,7 +63,7 @@
         }
     }
     @media (min-width: 760px) {
-        .u336 .sheet-frame, .u336 .sheet-shadow {
+        .u336 {
             --sheet-upper: 36px;
             --sheet-lower: 33px;
         }
