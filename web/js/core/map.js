@@ -90,7 +90,7 @@ export function createCamera({ map, maps, point, reduced, container, getOffset }
     };
 }
 
-export function groupPins(pins, projection, zoom, splitZoom, Point) {
+export function groupPins(pins, projection, zoom, splitZoom, Point, scale = 1) {
     if (!pins.length) return [];
     if (!projection || zoom >= splitZoom) {
         const locations = new Map();
@@ -105,7 +105,8 @@ export function groupPins(pins, projection, zoom, splitZoom, Point) {
         return [...locations.values()];
     }
     const cells = new Map();
-    const origin = projection.fromCoordToOffset(pins[0].position);
+    const first = projection.fromCoordToOffset(pins[0].position);
+    const origin = { x: first.x * scale, y: first.y * scale };
     function merge(a, b) {
         const weight = b.items.length / (a.items.length + b.items.length);
         a.x += (b.x - a.x) * weight;
@@ -113,7 +114,8 @@ export function groupPins(pins, projection, zoom, splitZoom, Point) {
         a.items.push(...b.items);
     }
     for (const pin of pins) {
-        const { x, y } = projection.fromCoordToOffset(pin.position);
+        const offset = projection.fromCoordToOffset(pin.position);
+        const x = offset.x * scale, y = offset.y * scale;
         const key = Math.floor((x - origin.x) / 54) + ',' + Math.floor((y - origin.y) / 54);
         const group = { x, y, items: [pin] };
         if (cells.has(key)) merge(cells.get(key), group);
@@ -132,7 +134,7 @@ export function groupPins(pins, projection, zoom, splitZoom, Point) {
         group.position =
             group.items.length === 1
                 ? group.items[0].position
-                : projection.fromOffsetToCoord(new Point(group.x, group.y));
+                : projection.fromOffsetToCoord(new Point(group.x / scale, group.y / scale));
         result.push(group);
     }
     return result;
@@ -429,10 +431,19 @@ export function startPlaceMap(createDomain) {
         const coincident = group.items.every(
             (pin) => pin.pos.lat === group.items[0].pos.lat && pin.pos.lng === group.items[0].pos.lng
         );
-        if (!coincident && zoom < (map.getMaxZoom?.() ?? map.getOptions?.('maxZoom') ?? 21)) {
-            map.setCenter(group.position);
-            map.setZoom(zoom + 1, !reduced.matches);
-            return;
+        if (!coincident) {
+            const limit = Math.min(DEFAULT_ZOOM, map.getMaxZoom?.() ?? map.getOptions?.('maxZoom') ?? 21);
+            const projection = map.getProjection();
+            // 실제 표시와 같은 격자 기준을 유지하려고 주변 장소까지 함께 계산한다.
+            const members = new Set(group.items);
+            for (let target = Math.floor(zoom) + 1; target <= limit; target++) {
+                const next = groupPins(pins, projection, target, DEFAULT_ZOOM, maps.Point, 2 ** (target - zoom));
+                const containing = next.find(candidate => candidate.items.includes(group.items[0]));
+                if (containing.items.filter(item => members.has(item)).length === members.size) continue;
+                map.setCenter(group.position);
+                map.setZoom(target, !reduced.matches);
+                return;
+            }
         }
         const options = $('#cluster-options');
         options.replaceChildren();
