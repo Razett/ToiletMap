@@ -1,11 +1,11 @@
-const CACHE = 'toiletmap-static-v262';
+const CACHE = 'toiletmap-static-v273';
 const files = [
     '/css/core/base.css',
     '/css/core/corners.css?v=261',
     '/css/core/dialog.css?v=262',
     '/css/core/glass-buttons.css?v=261',
     '/css/core/layout.css',
-    '/css/core/map.css',
+    '/css/core/map.css?v=272',
     '/css/core/search.css?v=247',
     '/css/core/sheet.css?v=261',
     '/css/domains/toilet/card.css',
@@ -20,7 +20,7 @@ const files = [
     '/js/core/common.js',
     '/js/core/http.js',
     '/js/core/location.js',
-    '/js/core/map.js',
+    '/js/core/map.js?v=273',
     '/js/core/search.js',
     '/js/core/sheet.js',
     '/js/core/theme.js',
@@ -31,7 +31,7 @@ const files = [
     '/js/domains/toilet/card.js',
     '/js/domains/toilet/index.js',
     '/js/pages/login.js',
-    '/js/pages/map.js',
+    '/js/pages/map.js?v=273',
     '/asset/streets.svg?v=2',
     '/asset/login-pin.svg?v=2',
     '/asset/apple-icon-180x180.png?v=2',
