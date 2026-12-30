@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{core/base :: head('ToiletMap', ~{::link})}">
   <!-- 지도 공통 스타일과 화면 크기별 배치 -->
-  <link rel="stylesheet" href="/css/core/map.css">
+  <link rel="stylesheet" href="/css/core/map.css?v=272">
   <link rel="stylesheet" href="/css/core/search.css?v=247">
   <link rel="stylesheet" href="/css/core/sheet.css?v=261">
   <link rel="stylesheet" href="/css/core/dialog.css?v=262">
@@ -28,6 +28,6 @@
     <th:block th:replace="~{core/map :: feedback}"></th:block>
     <!-- 지도 SDK 및 화장실 지도 초기화 -->
     <th:block th:replace="~{core/map :: sdk}"></th:block>
-    <script type="module" src="/js/pages/map.js"></script>
+    <script type="module" src="/js/pages/map.js?v=273"></script>
   </div>
 </body></html>

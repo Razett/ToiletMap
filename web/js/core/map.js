@@ -124,7 +124,7 @@ export function groupPins(pins, projection, zoom, splitZoom, Point) {
     for (const group of [...cells.values()].sort((a, b) => b.items.length - a.items.length)) {
         let i;
         while (
-            (i = result.findIndex((other) => Math.hypot(group.x - other.x, group.y - other.y) < 48)) !==
+            (i = result.findIndex((other) => Math.max(Math.abs(group.x - other.x), Math.abs(group.y - other.y)) < 54)) !==
             -1
         ) {
             merge(group, result.splice(i, 1)[0]);
@@ -185,27 +185,82 @@ export function directionLinks({ title, latitude, longitude }, origin, coords) {
     };
 }
 
-// 오른쪽 드래그는 시작점, 휠은 현재 포인터의 지도 좌표를 고정한다.
-export function bindMouseZoom(surface, map, maps, reduced, beforeZoom) {
-    let drag, nextStep = 0, wheel = 0, lastWheel = 0;
+// 오른쪽 드래그는 시작점, 휠은 커서 아래의 지도 좌표를 고정한다.
+export function bindMouseZoom(surface, map, maps, reduced, beforeZoom, onWheel = () => {}) {
+    let drag, nextStep = 0, wheel = 0, lastWheel = -Infinity;
     function origin(event) {
+        const projection = map.getProjection();
         const rect = surface.getBoundingClientRect();
-        return map.getProjection().fromOffsetToCoord(
-            new maps.Point(event.clientX - rect.left, event.clientY - rect.top)
-        );
+        if (!projection || !rect.width || !rect.height) return;
+        // 초기 위치 이동 직후에는 투영 원점이 화면 좌상단과 다를 수 있다.
+        // 현재 중심과 커서의 화면상 거리만 같은 투영 좌표계에 더한다.
+        const center = projection.fromCoordToOffset(map.getCenter());
+        const size = map.getSize();
+        const dx = ((event.clientX - rect.left) / rect.width - 0.5) * size.width;
+        const dy = ((event.clientY - rect.top) / rect.height - 0.5) * size.height;
+        return projection.fromOffsetToCoord(new maps.Point(center.x + dx, center.y + dy));
     }
     function step(direction, anchor) {
         const now = performance.now();
-        if (now < nextStep) return;
+        if (!anchor || now < nextStep) return;
         nextStep = now + 250;
-        beforeZoom();
         map.zoomBy(direction, anchor, !reduced.matches);
     }
+    // Chrome의 트랙패드 핀치와 macOS Safari의 배율 변화를 같은 단위로 누적한다.
+    let pinchAnchor, pinchDelta = 0, lastPinch = -Infinity, gestureScale = 0;
+    function pinch(event, delta, start) {
+        onWheel();
+        if (start || !pinchAnchor) {
+            beforeZoom();
+            pinchAnchor = origin(event);
+            pinchDelta = 0;
+            wheel = 0;
+            lastWheel = -Infinity;
+        }
+        if (pinchDelta * delta < 0) pinchDelta = 0;
+        pinchDelta += delta;
+        if (Math.abs(pinchDelta) < 18 || performance.now() < nextStep) return;
+        step(Math.sign(pinchDelta), pinchAnchor);
+        pinchDelta = 0;
+    }
+    // 터치스크린의 두 손가락 제스처는 지도 SDK에 맡긴다.
+    if (window.matchMedia('(pointer: fine)').matches && 'GestureEvent' in window) {
+        surface.addEventListener('gesturestart', event => {
+            event.preventDefault();
+            gestureScale = event.scale || 1;
+            pinch(event, 0, true);
+        }, { passive: false });
+        surface.addEventListener('gesturechange', event => {
+            if (!gestureScale || !(event.scale > 0)) return;
+            event.preventDefault();
+            pinch(event, 100 * Math.log(event.scale / gestureScale), false);
+            gestureScale = event.scale;
+        }, { passive: false });
+        surface.addEventListener('gestureend', () => {
+            gestureScale = 0;
+            pinchAnchor = null;
+        });
+    }
     surface.addEventListener('wheel', event => {
-        if (!event.deltaY || event.ctrlKey || event.metaKey) return;
+        if (event.metaKey) return;
+        if (event.ctrlKey) {
+            event.preventDefault();
+            if (!gestureScale) {
+                const now = performance.now();
+                pinch(event, -event.deltaY, now - lastPinch > 180);
+                lastPinch = now;
+            }
+            return;
+        }
+        if (!event.deltaY) return;
+        lastPinch = -Infinity;
         event.preventDefault();
         const now = performance.now();
-        if (now - lastWheel > 150 || wheel * event.deltaY < 0) wheel = 0;
+        onWheel();
+        // 작은 첫 입력도 초기 위치 조회보다 우선한다.
+        const start = now - lastWheel > 150;
+        if (start) beforeZoom();
+        if (start || wheel * event.deltaY < 0) wheel = 0;
         lastWheel = now;
         wheel += event.deltaY * (event.deltaMode ? 40 : 1);
         if (Math.abs(wheel) < 32) return;
@@ -215,6 +270,7 @@ export function bindMouseZoom(surface, map, maps, reduced, beforeZoom) {
     surface.addEventListener('pointerdown', event => {
         if (event.pointerType !== 'mouse' || event.button !== 2) return;
         event.preventDefault();
+        beforeZoom();
         surface.setPointerCapture(event.pointerId);
         drag = { id: event.pointerId, y: event.clientY, anchor: origin(event) };
     }, true);
@@ -330,14 +386,41 @@ export function startPlaceMap(createDomain) {
     const pins = [];
     const chooser = $('#cluster-places');
     let groups = [],
-        paintedZoom;
+        paintedZoom, renderedPinCount = 0, zoomTimer, zoomPending = false;
+    const retiring = new Set();
+    const arriving = new Set();
+    function finishTransition() {
+        for (const motion of arriving) motion.cancel();
+        arriving.clear();
+        for (const marker of retiring) marker.setMap(null);
+        retiring.clear();
+    }
+    function holdPins() {
+        finishTransition();
+        clearTimeout(zoomTimer);
+        zoomTimer = undefined;
+        zoomPending = true;
+    }
+    function schedulePins() {
+        clearTimeout(zoomTimer);
+        zoomTimer = setTimeout(() => {
+            zoomTimer = undefined;
+            zoomPending = false;
+            if (paintedZoom !== map.getZoom?.() || pins.length !== renderedPinCount) refreshPins();
+        }, 320);
+    }
     function clearPins() {
+        finishTransition();
+        clearTimeout(zoomTimer);
+        zoomTimer = undefined;
+        zoomPending = false;
         if (chooser.open) chooser.close();
         $('#cluster-options').replaceChildren();
         for (const group of groups) group.marker?.setMap(null);
         groups = [];
         pins.length = 0;
         paintedZoom = undefined;
+        renderedPinCount = 0;
     }
     function chooseGroup(group) {
         stopFollowing();
@@ -373,14 +456,67 @@ export function startPlaceMap(createDomain) {
             anchor: new maps.Point(22, 46),
         };
     }
+    function markerNode(group) {
+        return group.marker.getElement?.()?.querySelector('.pin-target');
+    }
+    function retire(group, previous, dx = 0, dy = 0) {
+        if (!previous.has(group)) return;
+        const node = markerNode(group);
+        if (!node?.animate) return;
+        previous.delete(group);
+        const marker = group.marker;
+        retiring.add(marker);
+        marker.setClickable(false);
+        const motion = node.animate([
+            { transform: 'none', opacity: 1 },
+            { transform: `translate(${dx}px, ${dy}px) scale(.72)`, opacity: 0 },
+        ], { duration: 230, easing: 'cubic-bezier(.25,.65,.3,1)', fill: 'forwards' });
+        motion.onfinish = () => {
+            if (retiring.delete(marker)) marker.setMap(null);
+        };
+    }
+    function arrive(group, dx = 0, dy = 0) {
+        const node = markerNode(group);
+        if (!node?.animate) return;
+        const motion = node.animate([
+            { transform: `translate(${dx}px, ${dy}px) scale(.78)`, opacity: 0.25 },
+            { transform: 'none', opacity: 1 },
+        ], { duration: 250, easing: 'cubic-bezier(.25,.65,.3,1)' });
+        arriving.add(motion);
+        motion.onfinish = motion.oncancel = () => arriving.delete(motion);
+    }
+    function animateMerge(group, projection, previous) {
+        const sources = new Set(group.items.map(item => item.group).filter(Boolean));
+        if (sources.size < 2) return;
+        const members = new Set(group.items);
+        for (const source of sources) {
+            if (!source.items.every(item => members.has(item))) continue;
+            const from = projection.fromCoordToOffset(source.position);
+            const dx = group.x - from.x, dy = group.y - from.y;
+            if (Math.hypot(dx, dy) <= 100) retire(source, previous, dx, dy);
+        }
+        arrive(group);
+    }
+    function animateSplit(group, source, projection, previous) {
+        if (!source || source.items.length <= group.items.length ||
+            !group.items.every(item => item.group === source)) return;
+        const from = projection.fromCoordToOffset(source.position);
+        const dx = from.x - group.x, dy = from.y - group.y;
+        // 여러 단계를 한 번에 확대해도 마커가 화면을 가로지르지 않게 한다.
+        const scale = 100 / Math.max(100, Math.hypot(dx, dy));
+        retire(source, previous);
+        arrive(group, dx * scale, dy * scale);
+    }
     function renderPins() {
         if (!map || !pins.length || $('#map').hidden) return;
         const projection = map.getProjection();
         if (!projection && map.getZoom) return;
         const zoom = map.getZoom?.();
         const next = groupPins(pins, projection, zoom, DEFAULT_ZOOM, maps.Point);
+        finishTransition();
         const previous = new Set(groups);
-        const animate = projection && !reduced.matches && paintedZoom != null && paintedZoom !== zoom;
+        const merging = !reduced.matches && zoom < paintedZoom;
+        const splitting = !reduced.matches && zoom > paintedZoom;
         for (const group of next) {
             const pin = group.items[0],
                 count = group.items.length;
@@ -393,46 +529,23 @@ export function startPlaceMap(createDomain) {
                 continue;
             }
             const icon = count === 1 ? pin.icon(false) : clusterIcon(count);
-            if (animate && old) {
-                const origins = new Set(group.items.map((item) => item.group).filter(Boolean));
-                let ghosts = '';
-                for (const source of origins) {
-                    const from = projection.fromCoordToOffset(source.position);
-                    const style = `--dx:${Math.round(from.x - group.x)}px;--dy:${Math.round(
-                        from.y - group.y
-                    )}px`;
-                    if (origins.size === 1) {
-                        icon.content = `<div class="u381-split" style="${style}">${icon.content}</div>`;
-                    } else {
-                        const prior =
-                            source.items.length === 1
-                                ? source.items[0].icon(false)
-                                : clusterIcon(source.items.length);
-                        ghosts += `<div aria-hidden="true" class="u381-merge" style="${style}">${prior.content}</div>`;
-                    }
-                }
-                if (ghosts)
-                    icon.content =
-                        '<div class="u381-stack">' +
-                        ghosts +
-                        '<div class="u381-arrive">' +
-                        icon.content +
-                        '</div></div>';
-            }
             group.marker = new maps.Marker({
                 map,
                 position: group.position,
                 icon,
                 title: count === 1 ? pin.label : count + '개 장소',
             });
+            if (merging && count > 1) animateMerge(group, projection, previous);
+            else if (splitting) animateSplit(group, old, projection, previous);
             // 마커 선택 · 한 장소는 바로 선택하고 여러 장소가 묶여 있으면 선택 목록을 연다.
             maps.Event.addListener(group.marker, 'click', () =>
-                count === 1 ? pin.pick() : chooseGroup(group)
+                count === 1 ? pin.pick() : chooseGroup(pin.group)
             );
         }
         for (const old of previous) old.marker.setMap(null);
         groups = next;
         paintedZoom = zoom;
+        renderedPinCount = pins.length;
         for (const group of groups) {
             for (const pin of group.items) {
                 pin.group = group;
@@ -488,6 +601,9 @@ export function startPlaceMap(createDomain) {
     if (map) bindMouseZoom($('#map'), map, maps, reduced, () => {
         clearSelection();
         stopFollowing();
+    }, () => {
+        // 줌 단계가 바뀌지 않는 작은 휠 입력도 연속 조작에 포함한다.
+        if (zoomTimer !== undefined) schedulePins();
     });
     const state = { keyword: '', pending: null, ended: false, failed: false };
     let page = 0;
@@ -514,12 +630,16 @@ export function startPlaceMap(createDomain) {
         locate();
     };
     if (map && !$('#map').hidden) {
+        maps.Event.addListener(map, 'zoomstart', holdPins);
+        maps.Event.addListener(map, 'zoomend', schedulePins);
         maps.Event.addListener(map, 'zoom_changed', () => {
+            holdPins();
             if (!camera.zooming) clearSelection();
         });
         maps.Event.addListener(map, 'idle', () => {
             camera.onIdle();
-            if (paintedZoom !== map.getZoom?.() || !groups.length) refreshPins();
+            if (zoomPending) schedulePins();
+            else if (paintedZoom !== map.getZoom?.() || !groups.length) refreshPins();
         });
         // 사용자가 직접 지도를 끌면 위치 추적을 중단한다.
         maps.Event.addListener(map, 'dragstart', () => {
@@ -828,7 +948,7 @@ export function startPlaceMap(createDomain) {
             });
             if (controller.signal.aborted) return;
             result.items.forEach(addRow);
-            refreshPins();
+            if (!zoomPending || !groups.length) refreshPins();
             page++;
             state.ended = result.ended;
             state.failed = false;

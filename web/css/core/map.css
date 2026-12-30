@@ -50,11 +50,6 @@ header {
 }
 /* Lucian UX/UI Prompt #381 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#381 */
 /* 마커 묶음 · 장소 개수와 겹친 장소의 선택 목록 */
-.u381 .u381-stack {
-    position: relative;
-    width: 44px;
-    height: 46px;
-}
 .u381 .u381-count {
     height: 44px;
     background: var(--blue);
@@ -74,45 +69,6 @@ header {
 .u381 #cluster-options small {
     display: block;
     font-weight: 400;
-}
-/* 지도를 확대하거나 축소할 때 마커가 나뉘고 합쳐지는 효과 */
-.u381 .u381-split {
-    animation: u381-spread 0.44s cubic-bezier(0.4, 0, 0.25, 1) both;
-}
-.u381 .u381-merge {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    animation: u381-gather 0.44s cubic-bezier(0.4, 0, 0.25, 1) both;
-}
-.u381 .u381-arrive {
-    animation: u381-arrive 0.24s 0.2s ease-out both;
-}
-@keyframes u381-spread {
-    from {
-        transform: translate(var(--dx), var(--dy)) scale(0.55);
-        opacity: 0.4;
-    }
-}
-@keyframes u381-gather {
-    from {
-        transform: translate(var(--dx), var(--dy));
-    }
-    to {
-        transform: scale(0.45);
-        opacity: 0;
-    }
-}
-@keyframes u381-arrive {
-    from {
-        transform: scale(0.55);
-        opacity: 0;
-    }
-}
-@media (prefers-reduced-motion: reduce) {
-    .u381 .u381-merge {
-        display: none;
-    }
 }
 /* Lucian UX/UI Prompt 065 · MIT © 2026 Seokwoooo */
 /* 장소 마커 · 터치 영역과 기본 모양 */
